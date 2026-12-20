@@ -1,0 +1,9 @@
+.venv/
+__pycache__/
+*.pyc
+*.egg-info/
+.pytest_cache/
+results_pilot/
+*.log
+# local notes (not part of the project)
+_privado/

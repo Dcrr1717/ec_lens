@@ -1,0 +1,19 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "eclens"
+version = "0.1.0"
+description = "Mixed-variable, multi-objective and robust optimisation of a Cooke triplet with a validated sequential ray tracer (learning project)."
+readme = "README.md"
+license = {text = "MIT"}
+authors = [{name = "César Daniel Reinoso Reinoso"}]
+requires-python = ">=3.10"
+dependencies = ["numpy", "scipy", "matplotlib", "pyyaml", "pymoo", "comocma", "SALib"]
+
+[project.optional-dependencies]
+test = ["pytest", "optiland"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
