@@ -16,6 +16,14 @@ Library defaults are kept unless stated here:
 * ``comocma``     COMO-CMA-ES (Toure et al. 2019, package ``comocma``) on the
                   relaxed encoding, 10 kernels, sigma0 = 0.2 in [0, 1]^d, all
                   kernels sampled per iteration; restarted if it stops early.
+* ``comocatcma``  COMO-CatCMA with Margin (Hamano et al., arXiv:2504.07884,
+                  package ``cmaes``): the same Sofomore framework with native
+                  categorical glass variables; continuous variables scaled to
+                  [0, 1]; package defaults (10 kernels, sequential kernel updates).
+
+Both COMO variants receive the normalised objectives of ``ObjectiveSpace`` with
+reference point (1, 1); infeasible designs are pushed behind the reference
+point by 1 + their total constraint violation.
 """
 from __future__ import annotations
 
@@ -119,12 +127,32 @@ def run_comocma(evaluator, seed, n_kernels=10, sigma0=0.2, objspace: ObjectiveSp
         pass
 
 
+def run_comocatcma(evaluator, seed, objspace: ObjectiveSpace | None = None, **_):
+    from cmaes import COMOCatCMAwM
+
+    objspace = objspace or ObjectiveSpace()
+    sp = evaluator.space
+    opt = COMOCatCMAwM(x_space=[[0.0, 1.0]] * sp.n_cont, c_space=[len(sp.catalog)] * sp.n_glass,
+                       reference_point=list(objspace.ref), seed=int(seed) % (2**31 - 1))
+    try:
+        while True:
+            sols = list(opt.ask_iter())
+            U = np.array([s.x for s in sols])
+            gl = np.array([np.argmax(s.c, axis=1) for s in sols])
+            F, G = evaluator(sp.from_unit(U), gl)
+            Z = objspace.penalised(F, np.maximum(G, 0.0).sum(axis=1))
+            opt.tell([(s, z.tolist()) for s, z in zip(sols, Z)])
+    except BudgetExhausted:
+        pass
+
+
 ALGORITHMS = {
     "random": run_random,
     "nsga2": run_nsga2,
     "nsga2_rel": run_nsga2_relaxed,
     "smsemoa": run_smsemoa,
     "comocma": run_comocma,
+    "comocatcma": run_comocatcma,
 }
 
 LABELS = {
@@ -133,4 +161,5 @@ LABELS = {
     "nsga2_rel": "NSGA-II (relaxed glass)",
     "smsemoa": "SMS-EMOA (mixed)",
     "comocma": "COMO-CMA-ES (relaxed glass)",
+    "comocatcma": "COMO-CatCMAwM (categorical glass)",
 }

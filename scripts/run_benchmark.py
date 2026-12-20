@@ -9,7 +9,7 @@ evaluations, then stores:
   * the complete archive (results_raw/, not versioned: regenerate with this script).
 
 Usage:
-    python scripts/run_benchmark.py                  # 5 algorithms x 25 runs x 100 000
+    python scripts/run_benchmark.py                  # 6 algorithms x 25 runs x 100 000
     python scripts/run_benchmark.py --quick          # smoke test into results_pilot/
 """
 from __future__ import annotations
@@ -29,7 +29,7 @@ from pathlib import Path
 import numpy as np
 
 BASE_SEED = 20261221
-ALG_ORDER = ["random", "nsga2", "nsga2_rel", "smsemoa", "comocma"]
+ALG_ORDER = ["random", "nsga2", "nsga2_rel", "smsemoa", "comocma", "comocatcma"]
 ROOT = Path(__file__).resolve().parents[1]
 TRACK_CAP = 60.0
 REPORT_BUDGETS = (1000, 5000, 20000, 100000)
@@ -129,7 +129,7 @@ def main():
     out_dir.mkdir(parents=True, exist_ok=True)
     raw_dir.mkdir(parents=True, exist_ok=True)
     # longest tasks first for load balance
-    weight = {"smsemoa": 4, "comocma": 2, "nsga2": 2, "nsga2_rel": 1, "random": 1}
+    weight = {"smsemoa": 4, "comocma": 2, "comocatcma": 2, "nsga2": 2, "nsga2_rel": 1, "random": 1}
     tasks = sorted(((a, r) for a in args.algorithms for r in range(args.runs)),
                    key=lambda ar: -weight.get(ar[0], 1))
     t0 = time.perf_counter()

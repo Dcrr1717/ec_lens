@@ -55,4 +55,14 @@ Glass catalogue: the 24 Schott glasses in `data/glass/schott`.
   ones that fail. Medians and interquartile ranges are reported for all metrics.
 
 ## Changes after registration
-(none yet)
+- 2026-12-21, before any benchmark run: a sixth algorithm is added,
+  COMO-CatCMA with Margin (`comocatcma`; Hamano et al., arXiv:2504.07884,
+  package `cmaes` 0.13.1, MIT), which handles the glasses as native categorical
+  variables inside the same Sofomore framework as COMO-CMA-ES. Reason: the
+  literature check (2026-12-20) found it is the natural mixed-variable
+  counterpart of the relaxed-glass COMO-CMA-ES. It was tried only with the pilot
+  seeds 9001 and 9002 (20 000 evaluations: HV 0.18 and 0.19). Its seeds are
+  `SeedSequence([20261221, 5, r])`; the seeds of the other five are unchanged.
+  The pairwise tests and the Holm correction now cover 15 pairs per budget.
+  - H6 (exploratory, no direction predicted): COMO-CatCMAwM and COMO-CMA-ES
+    (relaxed glass) differ in HV at 100 000 evaluations (two-sided test).
