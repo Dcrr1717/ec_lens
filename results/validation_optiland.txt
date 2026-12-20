@@ -1,0 +1,5 @@
+N-SK16: max |n_optiland - n_eclens| = 2.22e-16
+F2: max |n_optiland - n_eclens| = 2.22e-16
+EFL  optiland 50.0213507194  eclens 50.0213507194
+EPL  optiland 11.5058014846  eclens 11.5058014846
+max |image intercept difference| over 360 rays: 3.91e-14 mm
