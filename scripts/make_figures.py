@@ -7,6 +7,7 @@ fig4_spot_diagrams       spot diagrams of the same two designs
 """
 from __future__ import annotations
 
+import gzip
 import json
 from pathlib import Path
 
@@ -54,7 +55,7 @@ def save(fig, name):
 
 
 def load():
-    runs = json.loads((ROOT / "results" / "benchmark_runs.json").read_text())
+    runs = json.loads(gzip.decompress((ROOT / "results" / "benchmark_runs.json.gz").read_bytes()))
     summary = json.loads((ROOT / "results" / "summary.json").read_text())
     algs = [a for a in ALG_ORDER if any(r["algorithm"] == a for r in runs)]
     return runs, summary, algs
@@ -98,7 +99,7 @@ def fig_attainment(runs, algs, ref):
             label="Reference Cooke triplet")
     ax.set_yscale("log")
     ax.set_xlabel("Total track (mm)")
-    ax.set_ylabel("Polychromatic RMS spot radius (um)")
+    ax.set_ylabel("Polychromatic RMS spot radius (µm)")
     ax.set_title("50 % attainment surface after 100,000 evaluations (25 runs)", color=INK, fontsize=10)
     ax.set_xlim(30, 90)
     ax.legend(loc="upper right", fontsize=8.5)
@@ -164,7 +165,7 @@ def fig_layouts_and_spots(summary):
     bd = summary["best_design"]
     designs = [
         ("Reference triplet (N-SK16 / F2 / N-SK16)", ref_xc, ref_g),
-        (f"Best design with track <= 60 mm ({' / '.join(bd['glass_names'])})", bd["xc"], bd["glass"]),
+        (f"Best design with track ≤ 60 mm ({' / '.join(bd['glass_names'])})", bd["xc"], bd["glass"]),
     ]
     fig, axes = plt.subplots(2, 1, figsize=(7.2, 6.4))
     evs = []
@@ -172,11 +173,13 @@ def fig_layouts_and_spots(summary):
         ev, c, t, gid = system(space, xc, g)
         evs.append((ev, c, t, gid))
         draw_layout(ax, space, ev, c, t, gid,
-                    f"{name}: RMS {ev.rms[0]:.2f} um, track {ev.track[0]:.1f} mm")
+                    f"{name}\nRMS {ev.rms[0]:.2f} µm, track {ev.track[0]:.1f} mm")
         ax.set_ylabel("y (mm)")
     for col, fd in zip(FIELD_COLORS, space.spec.fields_deg):
-        axes[0].plot([], [], color=col, label=f"field {fd:.0f} deg (d line)")
-    axes[0].legend(loc="upper right", fontsize=7.5)
+        axes[0].plot([], [], color=col, label=f"field {fd:.0f}° (d line)")
+    axes[0].legend(loc="upper left", fontsize=7.5)
+    axes[0].set_xlabel("")
+    fig.subplots_adjust(hspace=0.35)
     save(fig, "fig3_layouts")
 
     fig, axes = plt.subplots(2, 3, figsize=(7.2, 5.0), sharex=True, sharey=True)
@@ -196,14 +199,14 @@ def fig_layouts_and_spots(summary):
             for w_i, col in enumerate(WL_COLORS):
                 m = pts & (e["wl_idx"] == w_i)
                 ax.plot(1e3 * (x[m] - cx), 1e3 * (y[m] - cy), ".", ms=3, color=col)
-            ax.set_title(f"{fd:.0f} deg: RMS {ev.rms_field[0, f_i]:.1f} um", fontsize=8.5, color=INK)
+            ax.set_title(f"{fd:.0f}°: RMS {ev.rms_field[0, f_i]:.1f} µm", fontsize=8.5, color=INK)
             ax.set_aspect("equal")
-        axes[row, 0].set_ylabel(("Reference" if row == 0 else "Best <= 60 mm") + "\ny (um)")
+        axes[row, 0].set_ylabel(("Reference" if row == 0 else "Best, track ≤ 60 mm") + "\ny (µm)")
     for ax in axes[1]:
-        ax.set_xlabel("x (um)")
+        ax.set_xlabel("x (µm)")
     for col, lab in zip(WL_COLORS, ["F 486 nm", "d 588 nm", "C 656 nm"]):
-        axes[0, 2].plot([], [], ".", color=col, label=lab)
-    axes[0, 2].legend(loc="upper right", fontsize=7, markerscale=2)
+        axes[0, 0].plot([], [], ".", color=col, label=lab)
+    axes[0, 0].legend(loc="lower left", fontsize=7, markerscale=2)
     save(fig, "fig4_spot_diagrams")
 
 

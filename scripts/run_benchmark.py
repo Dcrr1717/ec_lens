@@ -20,6 +20,7 @@ for _v in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS"):
     os.environ.setdefault(_v, "1")
 
 import argparse
+import gzip
 import json
 import platform
 import time
@@ -142,7 +143,7 @@ def main():
             print(f"[{i}/{len(tasks)}] {res['algorithm']:9s} run {res['run']:2d}  "
                   f"HV={res['hv'][-1]:.4f}  {res['seconds']:.0f}s", flush=True)
     results.sort(key=lambda r: (ALG_ORDER.index(r["algorithm"]), r["run"]))
-    (out_dir / "benchmark_runs.json").write_text(json.dumps(results))
+    (out_dir / "benchmark_runs.json.gz").write_bytes(gzip.compress(json.dumps(results).encode(), 9))
     import cma, comocma, pymoo, scipy  # noqa: E401
     env = {
         "python": platform.python_version(), "platform": platform.platform(),

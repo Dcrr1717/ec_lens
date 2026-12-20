@@ -8,3 +8,4 @@ results_pilot/
 # local notes (not part of the project)
 _privado/
 results_raw/
+results/benchmark_runs.json

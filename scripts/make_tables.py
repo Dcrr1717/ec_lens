@@ -1,11 +1,12 @@
 """Tables, statistical tests and hypothesis verdicts for the fixed-budget benchmark.
 
-Reads results/benchmark_runs.json and writes results/summary.md and
+Reads results/benchmark_runs.json.gz and writes results/summary.md and
 results/summary.json. Every number in the README is copied from summary.md.
 """
 from __future__ import annotations
 
 import itertools
+import gzip
 import json
 from pathlib import Path
 
@@ -51,7 +52,7 @@ def fmt_med(v, d=4):
 
 
 def main():
-    runs = json.loads((ROOT / "results" / "benchmark_runs.json").read_text())
+    runs = json.loads(gzip.decompress((ROOT / "results" / "benchmark_runs.json.gz").read_bytes()))
     env = json.loads((ROOT / "results" / "benchmark_environment.json").read_text())
     algs = [a for a in ALG_ORDER if any(r["algorithm"] == a for r in runs)]
     by = {a: sorted([r for r in runs if r["algorithm"] == a], key=lambda r: r["run"]) for a in algs}
@@ -85,14 +86,15 @@ def main():
     L.append("")
 
     L.append("## Best RMS (um) among feasible designs with track <= 60 mm: median [Q1, Q3]\n")
-    L.append("A run that found no such design counts as infinite.\n")
+    L.append("A run that found no such design counts as infinite (shown as 'none'); quartiles here are "
+             "sample order statistics (inverted CDF), so that runs without such a design are not interpolated.\n")
     L.append("| Algorithm | " + " | ".join(f"{b:,}" for b in BUDGETS) + " | best of all runs at 100,000 |")
     L.append("|---|" + "---|" * (len(BUDGETS) + 1))
     for a in algs:
         cells = []
         for b in BUDGETS:
             v = best60[a][b]
-            q1, med, q3 = np.percentile(v, [25, 50, 75])
+            q1, med, q3 = np.percentile(v, [25, 50, 75], method="inverted_cdf")
             cells.append(f"{med:.2f} [{q1:.2f}, {q3:.2f}]".replace("inf", "none"))
         L.append(f"| {LABELS[a]} | " + " | ".join(cells) + f" | {best60[a][100000].min():.3f} |")
         out["best_rms_track_le_60"][a] = {str(b): best60[a][b].tolist() for b in BUDGETS}
