@@ -15,38 +15,26 @@ from pathlib import Path
 
 import numpy as np
 
-from eclens.lens import Triplet, sag
-from eclens.trace import vertex_positions
+from eclens.variants import VARIANTS
 
 ROOT = Path(__file__).resolve().parents[1]
 
 
-def intrusion(space, xc, glass):
-    ev, (c, t, gid) = space.evaluate(np.atleast_2d(xc), np.atleast_2d(glass))
-    zv = vertex_positions(t)
-    sd = ev.extra["sd"]
-    st = space.topo.stop
-    zs = zv[:, st]
-    hs = sd[:, st]
-    out = np.zeros(len(zs))
-    for (s1, s2) in space.topo.elements:
-        h = np.maximum(sd[:, s1], sd[:, s2]) + space.spec.margin
-        if s2 < st:      # element before the stop: its back surface must stay before the plane
-            d = zv[:, s2] + sag(c[:, s2], h) - zs
-        elif s1 > st:    # element after the stop: its front surface must stay after the plane
-            d = zs - (zv[:, s1] + sag(c[:, s1], h))
-        else:
-            continue
-        out = np.maximum(out, np.where(h > hs, d, 0.0))
-    return np.maximum(out, 0.0), ev.feasible
+def intrusion(space, xc, glass, batch=256):
+    """How far (mm) a lens edge reaches past the stop plane (0 = no crossing), and feasibility."""
+    xc, glass = np.atleast_2d(xc), np.atleast_2d(glass)
+    d, ok = [], []
+    for i in range(0, len(xc), batch):
+        ev, _ = space.evaluate(xc[i:i + batch], glass[i:i + batch])
+        d.append(np.maximum(-ev.extra["stop_clearance"].min(axis=1), 0.0))
+        ok.append(ev.feasible)
+    return np.concatenate(d), np.concatenate(ok)
 
 
 def main():
-    sp = Triplet()
-    cat = sp.catalog
-    R = [22.01359, -435.76044, -22.21328, 20.29192, 79.68360]
-    ref_xc = [1 / R[0], 1 / R[1], 1 / R[2], 1 / R[3], 1 / R[4], 3.25896, 0.99997, 2.95208, 6.00755, 4.75041, 0.0]
-    ref_g = [cat.index("N-SK16"), cat.index("F2"), cat.index("N-SK16")]
+    free = VARIANTS["free_stop"]
+    sp = free.space()
+    ref_xc, ref_g = free.reference(sp)
     summary = json.loads((ROOT / "results" / "summary.json").read_text())
     bd = summary["best_design"]
     runs = json.loads(gzip.decompress((ROOT / "results" / "benchmark_runs.json.gz").read_bytes()))

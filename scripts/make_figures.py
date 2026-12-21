@@ -1,4 +1,7 @@
-"""Figures for the benchmark (PNG and PDF in figures/).
+"""Figures for the benchmarks (PNG and PDF).
+
+    python scripts/make_figures.py                        # figures/
+    python scripts/make_figures.py --variant clear_stop   # figures/clear_stop/
 
 fig1_hv_vs_evaluations   median HV (and IQR band) against evaluations
 fig2_median_attainment   50 % attainment surfaces of the final archives
@@ -7,6 +10,7 @@ fig4_spot_diagrams       spot diagrams of the same two designs
 """
 from __future__ import annotations
 
+import argparse
 import gzip
 import json
 from pathlib import Path
@@ -17,9 +21,9 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
 
-from eclens.glass import Catalog
-from eclens.lens import Triplet, media_indices
+from eclens.lens import media_indices
 from eclens.trace import first_order, launch_rays, trace_real
+from eclens.variants import REFERENCE_GLASSES, VARIANTS
 
 ROOT = Path(__file__).resolve().parents[1]
 FIG = ROOT / "figures"
@@ -47,21 +51,22 @@ plt.rcParams.update({
 })
 
 
-def save(fig, name):
-    FIG.mkdir(exist_ok=True)
-    fig.savefig(FIG / f"{name}.png", bbox_inches="tight")
-    fig.savefig(FIG / f"{name}.pdf", bbox_inches="tight")
+def save(fig, name, out):
+    out.mkdir(parents=True, exist_ok=True)
+    fig.savefig(out / f"{name}.png", bbox_inches="tight")
+    fig.savefig(out / f"{name}.pdf", bbox_inches="tight", metadata={"CreationDate": None})  # same bytes every time
     plt.close(fig)
 
 
-def load():
-    runs = json.loads(gzip.decompress((ROOT / "results" / "benchmark_runs.json.gz").read_bytes()))
-    summary = json.loads((ROOT / "results" / "summary.json").read_text())
+def load(variant):
+    d = ROOT / variant.results
+    runs = json.loads(gzip.decompress((d / "benchmark_runs.json.gz").read_bytes()))
+    summary = json.loads((d / "summary.json").read_text())
     algs = [a for a in ALG_ORDER if any(r["algorithm"] == a for r in runs)]
     return runs, summary, algs
 
 
-def fig_hv(runs, algs):
+def fig_hv(runs, algs, out):
     fig, ax = plt.subplots(figsize=(7.2, 4.2))
     for a in algs:
         rr = [r for r in runs if r["algorithm"] == a]
@@ -75,10 +80,10 @@ def fig_hv(runs, algs):
     ax.set_ylabel("Hypervolume of feasible archive")
     ax.set_title("Cooke triplet, 25 runs per method: median and interquartile range", color=INK, fontsize=10)
     ax.legend(loc="upper left", fontsize=8.5)
-    save(fig, "fig1_hv_vs_evaluations")
+    save(fig, "fig1_hv_vs_evaluations", out)
 
 
-def fig_attainment(runs, algs, ref):
+def fig_attainment(runs, algs, ref, out):
     t_grid = np.linspace(30, 90, 601)
     fig, ax = plt.subplots(figsize=(7.2, 4.6))
     for a in algs:
@@ -103,7 +108,7 @@ def fig_attainment(runs, algs, ref):
     ax.set_title("50 % attainment surface after 100,000 evaluations (25 runs)", color=INK, fontsize=10)
     ax.set_xlim(30, 90)
     ax.legend(loc="upper right", fontsize=8.5)
-    save(fig, "fig2_median_attainment")
+    save(fig, "fig2_median_attainment", out)
 
 
 def system(space, xc, glass):
@@ -156,15 +161,12 @@ def draw_layout(ax, space, ev, c, t, gid, title):
     ax.grid(False)
 
 
-def fig_layouts_and_spots(summary):
-    space = Triplet()
-    cat = space.catalog
-    R = [22.01359, -435.76044, -22.21328, 20.29192, 79.68360]
-    ref_xc = [1 / R[0], 1 / R[1], 1 / R[2], 1 / R[3], 1 / R[4], 3.25896, 0.99997, 2.95208, 6.00755, 4.75041, 0.0]
-    ref_g = [cat.index("N-SK16"), cat.index("F2"), cat.index("N-SK16")]
+def fig_layouts_and_spots(summary, variant, out):
+    space = variant.space()
+    ref_xc, ref_g = variant.reference(space)
     bd = summary["best_design"]
     designs = [
-        ("Reference triplet (N-SK16 / F2 / N-SK16)", ref_xc, ref_g),
+        (f"Reference triplet ({' / '.join(REFERENCE_GLASSES)})", ref_xc, ref_g),
         (f"Best design with track ≤ 60 mm ({' / '.join(bd['glass_names'])})", bd["xc"], bd["glass"]),
     ]
     fig, axes = plt.subplots(2, 1, figsize=(7.2, 6.4))
@@ -180,7 +182,7 @@ def fig_layouts_and_spots(summary):
     axes[0].legend(loc="upper left", fontsize=7.5)
     axes[0].set_xlabel("")
     fig.subplots_adjust(hspace=0.35)
-    save(fig, "fig3_layouts")
+    save(fig, "fig3_layouts", out)
 
     fig, axes = plt.subplots(2, 3, figsize=(7.2, 5.0), sharex=True, sharey=True)
     for row, ((name, xc, g), (ev0, c, t, gid)) in enumerate(zip(designs, evs)):
@@ -207,15 +209,19 @@ def fig_layouts_and_spots(summary):
     for col, lab in zip(WL_COLORS, ["F 486 nm", "d 588 nm", "C 656 nm"]):
         axes[0, 0].plot([], [], ".", color=col, label=lab)
     axes[0, 0].legend(loc="lower left", fontsize=7, markerscale=2)
-    save(fig, "fig4_spot_diagrams")
+    save(fig, "fig4_spot_diagrams", out)
 
 
 def main():
-    runs, summary, algs = load()
-    fig_hv(runs, algs)
-    fig_attainment(runs, algs, summary["reference"])
-    fig_layouts_and_spots(summary)
-    print("figures written to", FIG)
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--variant", default="free_stop", choices=list(VARIANTS))
+    variant = VARIANTS[ap.parse_args().variant]
+    out = FIG if variant.name == "free_stop" else FIG / variant.name
+    runs, summary, algs = load(variant)
+    fig_hv(runs, algs, out)
+    fig_attainment(runs, algs, summary["reference"], out)
+    fig_layouts_and_spots(summary, variant, out)
+    print("figures written to", out)
 
 
 if __name__ == "__main__":
