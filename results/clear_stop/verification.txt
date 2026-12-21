@@ -1,0 +1,18 @@
+Verification of the stop-clearance benchmark (scripts/verify_clear_stop.py)
+
+Best design with track <= 60 mm, rebuilt in optiland:
+  focal length  optiland 50.00000000 mm   target 50.00000000 mm
+  RMS spot      optiland 5.93510466 um   eclens 5.93510466 um
+  track         optiland 54.79175400 mm   eclens 54.79175400 mm
+  clearance     optiland 0.00072552 mm   eclens 0.00072552 mm
+
+Final non-dominated designs of the 150 runs: 114700
+  feasible when evaluated again: 114700
+  largest difference from the stored objectives: 0.00e+00
+  largest difference between the two clearance formulas: 3.88e-11 mm
+  smallest clearance: 1.84e-09 mm
+  share with a clearance below 0.1 mm: 61.0 %
+  share with a clearance below 0.5 mm: 78.5 %
+
+Hypervolume at 100,000 evaluations recomputed with pymoo, 150 runs:
+  largest difference: 1.22e-15

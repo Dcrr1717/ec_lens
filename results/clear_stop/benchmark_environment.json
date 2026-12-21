@@ -1,0 +1,17 @@
+{
+  "python": "3.12.13",
+  "platform": "Windows-11-10.0.26300-SP0",
+  "processor": "AMD64 Family 23 Model 113 Stepping 0, AuthenticAMD",
+  "numpy": "2.5.5",
+  "scipy": "1.18.1",
+  "pymoo": "0.6.2",
+  "cma": "4.6.0",
+  "comocma": "0.6.0",
+  "workers": 8,
+  "wall_seconds": 4449.001557999998,
+  "cmaes": "0.13.1",
+  "variant": "clear_stop",
+  "base_seed": 20261222,
+  "runs": 25,
+  "budget": 100000
+}
