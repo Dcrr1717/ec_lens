@@ -43,6 +43,9 @@ class Spec:
     dist_max: float = 0.03            # maximum |distortion| at full field
     c_max: float = 0.08               # maximum |curvature| of the solved surface, 1/mm
     margin: float = 0.5               # added to the clear semi-diameter, mm
+    stop_clear_min: float | None = None   # minimum axial clearance between the stop plane and
+                                          # the edges of the neighbouring lenses, mm (None = not
+                                          # constrained, as in the first benchmark)
 
     @property
     def fields_deg(self):
@@ -75,6 +78,32 @@ def cap_integral(c, h):
     """Integral of 2 pi r sag(r) dr from 0 to h: pi a (3 h^2 - a^2) / 6, a = sag(h)."""
     a = sag(c, h)
     return np.pi * a * (3.0 * h * h - a * a) / 6.0
+
+
+def stop_clearance(c, zv, sd, topo, spec):
+    """Axial clearance (mm) between the stop plane and the lens edges on each side of it.
+
+    Measured at the mechanical semi-diameter h of every lens: how far the edge of its
+    surface facing the stop stays from the stop plane (negative = the edge crosses the
+    plane). The smallest value over the lenses before the stop, and over those after
+    it, is returned. A lens smaller than the stop opening cannot touch the stop blade,
+    so its clearance is never reported as negative.
+    """
+    st = topo.stop
+    before = [e for e in topo.elements if e[1] < st]
+    after = [e for e in topo.elements if e[0] > st]
+    out = {}
+    for name, elems, sign in (("stop_clear_before", before, 1.0), ("stop_clear_after", after, -1.0)):
+        vals = []
+        for s1, s2 in elems:
+            s = s2 if sign > 0 else s1
+            h = np.maximum(sd[:, s1], sd[:, s2]) + spec.margin
+            h_safe = np.where(np.abs(c[:, s]) * h < 0.999, h, 0.0)
+            clear = sign * (zv[:, st] - (zv[:, s] + sag(c[:, s], h_safe)))
+            vals.append(np.where(h > sd[:, st], clear, np.maximum(clear, 0.0)))
+        if vals:
+            out[name] = np.min(vals, axis=0)
+    return out
 
 
 @dataclass
@@ -214,6 +243,11 @@ def evaluate(c, t, n_media, topo: Topology, spec: Spec, density=None, dec=None,
         clear = (zv[:, sf] - zv[:, sb]) + sag(c[:, sf], hh) - sag(c[:, sb], hh)
         G.append(spec.gap_edge_min - clear)
         names.append(f"gap_edge_{g_i}")
+    clearance = stop_clearance(c, zv, sd, topo, spec)
+    if spec.stop_clear_min is not None:
+        for name, clear in clearance.items():
+            G.append(spec.stop_clear_min - clear)
+            names.append(name)
     G.append(spec.bfd_min - bfd)
     names.append("bfd")
     G.append(100.0 * (np.abs(distortion) - spec.dist_max))
@@ -222,7 +256,8 @@ def evaluate(c, t, n_media, topo: Topology, spec: Spec, density=None, dec=None,
     G = np.where(np.isfinite(G), G, 1e6)
     bad = ~np.isfinite(rms) | ~np.isfinite(track)
     G[bad, 0] = np.maximum(G[bad, 0], 10.0)
-    extra = {"sd": sd, "edge": np.stack(edge, axis=1), "z_ep": fo["z_ep"], "bfl_paraxial": fo["bfl"]}
+    extra = {"sd": sd, "edge": np.stack(edge, axis=1), "z_ep": fo["z_ep"], "bfl_paraxial": fo["bfl"],
+             "stop_clearance": np.stack(list(clearance.values()), axis=1)}
     if keep_rays:
         extra.update({"Pq": Pq, "Dq": Dq, "ok": ok, "fld": fld, "wl_idx": wl_idx, "pxy": pxy, "z_img": z_img})
     return Evaluation(rms=rms, rms_field=rms_field, track=track, bfd=bfd, distortion=distortion,

@@ -66,3 +66,7 @@ Glass catalogue: the 24 Schott glasses in `data/glass/schott`.
   The pairwise tests and the Holm correction now cover 15 pairs per budget.
   - H6 (exploratory, no direction predicted): COMO-CatCMAwM and COMO-CMA-ES
     (relaxed glass) differ in HV at 100 000 evaluations (two-sided test).
+- Erratum, added 2026-12-21, after the runs: the entry above is misdated. The sixth
+  algorithm and this amendment were committed on 2026-12-20 at 13:19:41 (UTC-5, commit
+  `67ec1db`), and the benchmark started after that, at 13:19:48. The entry's text is
+  left as it was.

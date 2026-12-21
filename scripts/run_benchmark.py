@@ -1,4 +1,8 @@
-"""Fixed-budget benchmark on the Cooke triplet (pre-registered in prereg/2026-12-20_benchmark.md).
+"""Fixed-budget benchmark on the Cooke triplet.
+
+Two variants (``eclens.variants``), each with its own pre-registration:
+  free_stop   prereg/2026-12-20_benchmark.md       -> results/
+  clear_stop  prereg/2026-12-21_stop_clearance.md  -> results/clear_stop/
 
 Each (algorithm, run) pair is one task. A task spends exactly ``budget``
 evaluations, then stores:
@@ -10,6 +14,7 @@ evaluations, then stores:
 
 Usage:
     python scripts/run_benchmark.py                  # 6 algorithms x 25 runs x 100 000
+    python scripts/run_benchmark.py --variant clear_stop
     python scripts/run_benchmark.py --quick          # smoke test into results_pilot/
 """
 from __future__ import annotations
@@ -29,15 +34,14 @@ from pathlib import Path
 
 import numpy as np
 
-BASE_SEED = 20261221
 ALG_ORDER = ["random", "nsga2", "nsga2_rel", "smsemoa", "comocma", "comocatcma"]
 ROOT = Path(__file__).resolve().parents[1]
 TRACK_CAP = 60.0
 REPORT_BUDGETS = (1000, 5000, 20000, 100000)
 
 
-def run_seed(alg, run):
-    return int(np.random.SeedSequence([BASE_SEED, ALG_ORDER.index(alg), run]).generate_state(1)[0])
+def run_seed(alg, run, base_seed=20261221):
+    return int(np.random.SeedSequence([base_seed, ALG_ORDER.index(alg), run]).generate_state(1)[0])
 
 
 def checkpoints(budget):
@@ -47,28 +51,24 @@ def checkpoints(budget):
     return sorted(cps)
 
 
-def reference_design(space):
-    cat = space.catalog
-    R = [22.01359, -435.76044, -22.21328, 20.29192, 79.68360]
-    xc = np.array([[1 / R[0], 1 / R[1], 1 / R[2], 1 / R[3], 1 / R[4], 3.25896, 0.99997, 2.95208,
-                    6.00755, 4.75041, 0.0]])
-    gl = np.array([[cat.index("N-SK16"), cat.index("F2"), cat.index("N-SK16")]])
-    ev, _ = space.evaluate(xc, gl)
+def reference_design(variant, space):
+    ev, _ = space.evaluate(*variant.reference(space))
     assert ev.feasible[0]
     return float(ev.rms[0]), float(ev.track[0])
 
 
-def task(alg, run, budget, raw_dir):
+def task(alg, run, budget, raw_dir, variant_name="free_stop", base_seed=None):
     from eclens.algorithms import ALGORITHMS
-    from eclens.lens import Triplet
     from eclens.objspace import ObjectiveSpace, hv_trajectory, nondominated
     from eclens.problems import LensEvaluator
+    from eclens.variants import VARIANTS
 
-    space = Triplet()
+    variant = VARIANTS[variant_name]
+    space = variant.space()
     objspace = ObjectiveSpace()
-    ref_rms, ref_track = reference_design(space)
+    ref_rms, ref_track = reference_design(variant, space)
     ev = LensEvaluator(space, budget=budget)
-    seed = run_seed(alg, run)
+    seed = run_seed(alg, run, variant.base_seed if base_seed is None else base_seed)
     t0 = time.perf_counter()
     ALGORITHMS[alg](ev, seed=seed, objspace=objspace)
     elapsed = time.perf_counter() - t0
@@ -93,6 +93,7 @@ def task(alg, run, budget, raw_dir):
                             glass=A.glass.astype(np.int8))
     final_nd = np.array(nd_sets[str(budget)], dtype=int)
     return {
+        "variant": variant_name,
         "algorithm": alg,
         "run": run,
         "seed": seed,
@@ -119,14 +120,22 @@ def main():
     ap.add_argument("--budget", type=int, default=100000)
     ap.add_argument("--workers", type=int, default=8)
     ap.add_argument("--algorithms", nargs="*", default=ALG_ORDER)
+    ap.add_argument("--variant", default="free_stop", choices=["free_stop", "clear_stop"])
     ap.add_argument("--quick", action="store_true", help="2 runs x 3000 evaluations into results_pilot/")
     args = ap.parse_args()
+    from eclens.variants import VARIANTS
+    variant = VARIANTS[args.variant]
+    base_seed = variant.base_seed
     if args.quick:
         args.runs, args.budget = 2, 3000
-        out_dir = ROOT / "results_pilot"
+        base_seed = 9003              # the smoke test never touches the seeds of the reported runs
+        out_dir = ROOT / "results_pilot" / args.variant
+        raw_dir = out_dir / "archives"
     else:
-        out_dir = ROOT / "results"
-    raw_dir = ROOT / ("results_pilot" if args.quick else "results_raw") / "archives"
+        out_dir = ROOT / variant.results
+        raw_dir = ROOT / variant.raw
+        if (out_dir / "benchmark_runs.json.gz").exists():
+            raise SystemExit(f"{out_dir / 'benchmark_runs.json.gz'} exists; move it away to run again")
     out_dir.mkdir(parents=True, exist_ok=True)
     raw_dir.mkdir(parents=True, exist_ok=True)
     # longest tasks first for load balance
@@ -136,7 +145,7 @@ def main():
     t0 = time.perf_counter()
     results = []
     with ProcessPoolExecutor(max_workers=args.workers) as pool:
-        futs = {pool.submit(task, a, r, args.budget, str(raw_dir)): (a, r) for a, r in tasks}
+        futs = {pool.submit(task, a, r, args.budget, str(raw_dir), args.variant, base_seed): (a, r) for a, r in tasks}
         for i, f in enumerate(as_completed(futs), 1):
             res = f.result()
             results.append(res)
@@ -151,7 +160,8 @@ def main():
         "pymoo": pymoo.__version__, "cma": cma.__version__,
         "comocma": __import__("importlib.metadata").metadata.version("comocma"),
         "workers": args.workers, "wall_seconds": time.perf_counter() - t0,
-        "base_seed": BASE_SEED, "runs": args.runs, "budget": args.budget,
+        "cmaes": __import__("importlib.metadata").metadata.version("cmaes"),
+        "variant": args.variant, "base_seed": base_seed, "runs": args.runs, "budget": args.budget,
     }
     (out_dir / "benchmark_environment.json").write_text(json.dumps(env, indent=2))
     print(json.dumps(env, indent=2))
