@@ -1,0 +1,14 @@
+1. 1375 delivered designs evaluated again: 0 infeasible or too long; nominal RMS within 0.0e+00 (relative), track within 0.0e+00 mm
+2. training risk evaluated again: within 0.0e+00 (relative)
+3-4. best of N (replicate 13): stored P90 6.873371 um, vectorised code 6.873371 um; optiland on 20 samples: max |difference| 9.8e-13 um
+3-4. best of S (replicate 13): stored P90 6.873371 um, vectorised code 6.873371 um; optiland on 20 samples: max |difference| 9.8e-13 um
+3-4. best of R (replicate 9): stored P90 5.965725 um, vectorised code 5.965725 um; optiland on 20 samples: max |difference| 6.8e-13 um
+3-4. best of L (replicate 9): stored P90 5.983672 um, vectorised code 5.983672 um; optiland on 20 samples: max |difference| 9.5e-13 um
+5. T1: mean ln ratio -0.0045 (-0.4 %), sign-flip permutation p = 0.59
+5. T2: mean ln ratio -0.0592 (-5.7 %), sign-flip permutation p = 0.05
+5. T2c: mean ln ratio +0.0066 (+0.7 %), sign-flip permutation p = 0.25
+5. T2b: mean ln ratio -0.0658 (-6.4 %), sign-flip permutation p = 0.032
+5. T3S: mean ln ratio +0.0021 (+0.2 %), sign-flip permutation p = 0.56
+5. T3R: mean ln ratio +0.0140 (+1.4 %), sign-flip permutation p = 0.016
+6. replicate 24, S run again: the same designs, bit by bit
+6. replicate 24, R run again: the same designs, bit by bit

@@ -107,4 +107,10 @@ validation, at twice the tolerances. The cost counts traced rays, not seconds. T
 conclusions hold for this way of searching on the risk, not for every robust optimiser.
 
 ## Changes after registration
-(none yet)
+None in the design, the hypotheses, the tests or the decision rule.
+
+- 2026-12-22, after the results: `scripts/posthoc_robust.py` added (stability of the tests,
+  effect of the last step of R, units not spent). It is labelled as not pre-registered and
+  changes no outcome.
+- Noted after the runs: R_all left units unspent in 10 of 25 replicates (smallest total
+  849 001), because its local searches stopped improving. It is only descriptive.

@@ -1,0 +1,20 @@
+{
+  "python": "3.12.13",
+  "platform": "Windows-11-10.0.26300-SP0",
+  "processor": "AMD64 Family 23 Model 113 Stepping 0, AuthenticAMD",
+  "numpy": "2.5.5",
+  "scipy": "1.18.1",
+  "numba": "0.68.1",
+  "cmaes": "0.13.1",
+  "workers": 8,
+  "stage_seconds": {
+    "nominal": 1646.353212,
+    "strategies": 2825.3983862999994,
+    "score": 757.1571758999999
+  },
+  "base_seed": 20261223,
+  "replicates": 25,
+  "nominal_run": 100000,
+  "units": 1000000,
+  "test_samples": 10000
+}
