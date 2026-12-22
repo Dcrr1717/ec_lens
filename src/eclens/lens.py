@@ -133,7 +133,7 @@ def media_indices(glass_ids, n_table):
     return n
 
 
-def evaluate(c, t, n_media, topo: Topology, spec: Spec, density=None, dec=None,
+def evaluate(c, t, n_media, topo: Topology, spec: Spec, density=None, dec=None, tilt=None,
              z_image=None, keep_rays=False):
     """Trace and score a batch of systems.
 
@@ -141,7 +141,7 @@ def evaluate(c, t, n_media, topo: Topology, spec: Spec, density=None, dec=None,
                 or ``z_image`` if given).
     n_media   : (B, S+1, W) indices at the spec wavelengths.
     density   : (B, n_elements) in kg/m^3, for the mass (optional).
-    dec       : (B, S, 2) decentres (optional).
+    dec, tilt : (B, S, 2) decentres and axis tilts of the surfaces (optional, see ``trace``).
     """
     c = np.asarray(c, dtype=float)
     t = np.asarray(t, dtype=float)
@@ -164,7 +164,7 @@ def evaluate(c, t, n_media, topo: Topology, spec: Spec, density=None, dec=None,
     z_ep = np.where(np.isfinite(fo["z_ep"]), fo["z_ep"], 0.0)
     P0, D0 = launch_rays(z_ep, spec.epd, fld, pxy)
     n_rays = n_media[:, :, wl_idx]                       # (B, S+1, R)
-    Pq, Dq, h, ok = trace_real(c, t, n_rays, P0, D0, dec)
+    Pq, Dq, h, ok = trace_real(c, t, n_rays, P0, D0, dec, tilt)
     ok &= np.isfinite(Pq).all(axis=-1) & np.isfinite(Dq).all(axis=-1)
     n_main = F * W * P_
     main = slice(0, n_main)

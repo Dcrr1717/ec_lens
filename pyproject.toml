@@ -10,7 +10,7 @@ readme = "README.md"
 license = {text = "MIT"}
 authors = [{name = "César Daniel Reinoso Reinoso"}]
 requires-python = ">=3.10"
-dependencies = ["numpy", "scipy", "matplotlib", "pyyaml", "pymoo", "comocma", "SALib"]
+dependencies = ["numpy", "scipy", "numba", "matplotlib", "pyyaml", "pymoo", "comocma", "cmaes", "SALib"]
 
 [project.optional-dependencies]
 test = ["pytest", "optiland"]

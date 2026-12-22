@@ -1,0 +1,22 @@
+errors at twice the limits of the model, 12 samples per design, 720 rays per sample
+reference triplet
+  nominal RMS 11.3432 um; perturbed RMS from 11.7234 to 13.7870 um
+  max |entrance pupil position difference|   8.88e-15 mm
+  max |image intercept difference|           6.39e-14 mm
+  max |RMS optiland - eclens|                8.54e-13 um
+  max |RMS compiled - vectorised| (relative) 2.89e-11
+  pupil moved by the errors: up to 0.0303 mm; following it changes the RMS by -0.15 % to +0.19 %
+comocatcma run 7, 5.935 um
+  nominal RMS 5.9351 um; perturbed RMS from 7.0136 to 14.6173 um
+  max |entrance pupil position difference|   7.11e-15 mm
+  max |image intercept difference|           9.95e-14 mm
+  max |RMS optiland - eclens|                9.18e-13 um
+  max |RMS compiled - vectorised| (relative) 6.49e-11
+  pupil moved by the errors: up to 0.0177 mm; following it changes the RMS by -0.22 % to +0.13 %
+comocma run 15, 15.867 um
+  nominal RMS 15.8674 um; perturbed RMS from 16.9799 to 29.7094 um
+  max |entrance pupil position difference|   1.07e-14 mm
+  max |image intercept difference|           9.24e-14 mm
+  max |RMS optiland - eclens|                1.62e-12 um
+  max |RMS compiled - vectorised| (relative) 2.30e-11
+  pupil moved by the errors: up to 0.0591 mm; following it changes the RMS by -0.20 % to +0.22 %

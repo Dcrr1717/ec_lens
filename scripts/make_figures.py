@@ -214,7 +214,7 @@ def fig_layouts_and_spots(summary, variant, out):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--variant", default="free_stop", choices=list(VARIANTS))
+    ap.add_argument("--variant", default="free_stop", choices=["free_stop", "clear_stop"])
     variant = VARIANTS[ap.parse_args().variant]
     out = FIG if variant.name == "free_stop" else FIG / variant.name
     runs, summary, algs = load(variant)

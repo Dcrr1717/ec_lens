@@ -1,14 +1,17 @@
-"""The two versions of the triplet problem used in the benchmarks, and their reference designs.
+"""The versions of the triplet problem used in the experiments, and their reference designs.
 
 ``free_stop``   the first benchmark (prereg/2026-12-20_benchmark.md): the stop is a thin
                 plane and nothing keeps the lens edges from crossing it.
 ``clear_stop``  the second benchmark (prereg/2026-12-21_stop_clearance.md): no lens edge
                 may cross the stop plane (clearance >= 0).
+``robust``      the robustness study: every lens edge stays 0.2 mm or more from the stop
+                plane, so that the assembly errors cannot make the parts touch.
 
 The reference is the N-SK16 / F2 / N-SK16 Cooke triplet. Its stop lies at the back
 vertex of the negative lens, whose edge crosses the stop plane, so it is infeasible in
 ``clear_stop``. There the same lenses are used with the stop moved back by the first
-multiple of 0.005 of the second air space that clears the edge (fraction 0.105).
+multiple of 0.005 of the second air space that clears the edge (fraction 0.105), and in
+``robust`` by the first one that leaves 0.2 mm (fraction 0.15).
 """
 from __future__ import annotations
 
@@ -46,4 +49,5 @@ VARIANTS = {
     "free_stop": Variant("free_stop", Spec(), 20261221, 0.0, "results", "results_raw/archives"),
     "clear_stop": Variant("clear_stop", Spec(stop_clear_min=0.0), 20261222, 0.105, "results/clear_stop",
                           "results_raw/archives_clear_stop"),
+    "robust": Variant("robust", Spec(stop_clear_min=0.2), 20261223, 0.15, "results/robust", "results_raw/robust"),
 }

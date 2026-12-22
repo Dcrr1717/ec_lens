@@ -10,18 +10,22 @@ Conventions
   entry is ignored by the tracer (the image plane is found by the caller).
 * ``n``  : (B, S+1) refractive indices of the media at one wavelength (paraxial),
   or (B, S+1, R) for real rays, so that every ray may carry its own wavelength.
-* ``dec``: optional (B, S, 2) lateral decentres (x, y) of the surfaces in mm.
+* ``dec``: optional (B, S, 2) lateral decentres (x, y) of the surface vertices in mm.
+* ``tilt``: optional (B, S, 2) x and y components of the unit axis vector a of each
+  surface (the direction from its vertex to its centre of curvature for c > 0), so
+  a = (0, 0, 1) for an untilted surface and |(a_x, a_y)| = sin(tilt angle).
 * z is measured along the axis from the vertex of surface 0. Directions are unit
   vectors (L, M, N). The y-z plane is the meridional plane.
 
 Real rays use the exact sphere intersection in the numerically stable form
 
-    t = C / (B + sqrt(B^2 - c C)),  B = N - c (P . D),  C = c |P|^2 - 2 z,
+    t = C / (B + sqrt(B^2 - c C)),  B = a . D - c (P . D),  C = c |P|^2 - 2 a . P,
 
-(P in local surface coordinates), which also covers c = 0, and Snell's law in
-vector form, n' D' = n D + (n' cos I' - n cos I) nhat, with the unit normal
-nhat = (-c x, -c y, 1 - c z). A ray fails when it misses a sphere, meets it
-beyond the hemisphere, or is totally internally reflected.
+(P measured from the surface vertex), which also covers c = 0 and tilted planes, and
+Snell's law in vector form, n' D' = n D + (n' cos I' - n cos I) nhat, with the unit
+normal nhat = a - c P. For an untilted surface B = N - c (P . D), C = c |P|^2 - 2 z and
+nhat = (-c x, -c y, 1 - c z). A ray fails when it misses a sphere, meets it beyond the
+hemisphere, or is totally internally reflected.
 """
 from __future__ import annotations
 
@@ -91,7 +95,7 @@ def solve_last_curvature(c, t, n, efl_target):
     return cl
 
 
-def trace_real(c, t, n, P, D, dec=None):
+def trace_real(c, t, n, P, D, dec=None, tilt=None):
     """Trace real rays through all surfaces.
 
     Parameters
@@ -100,6 +104,7 @@ def trace_real(c, t, n, P, D, dec=None):
     n    : (B, S+1, R) index seen by each ray in each medium.
     P, D : (B, R, 3) start points (object side of surface 0) and unit directions.
     dec  : (B, S, 2) or None.
+    tilt : (B, S, 2) or None.
 
     Returns
     -------
@@ -116,7 +121,7 @@ def trace_real(c, t, n, P, D, dec=None):
     ok = np.ones((B, R), dtype=bool)
     h = np.empty((B, S, R))
     with np.errstate(over="ignore", invalid="ignore", divide="ignore"):
-        _loop(S, c, zv, dec, n, x, y, z, L, M, N, ok, h)
+        _loop(S, c, zv, dec, tilt, n, x, y, z, L, M, N, ok, h)
     return _pack(x, y, z, L, M, N, h, ok)
 
 
@@ -124,7 +129,7 @@ def _pack(x, y, z, L, M, N, h, ok):
     return np.stack([x, y, z], axis=-1), np.stack([L, M, N], axis=-1), h, ok
 
 
-def _loop(S, c, zv, dec, n, x, y, z, L, M, N, ok, h):
+def _loop(S, c, zv, dec, tilt, n, x, y, z, L, M, N, ok, h):
     """Surface loop of ``trace_real``; updates the ray arrays in place."""
     for j in range(S):
         cj = c[:, j, None]
@@ -133,8 +138,15 @@ def _loop(S, c, zv, dec, n, x, y, z, L, M, N, ok, h):
         xl = x - dx
         yl = y - dy
         zl = z - zv[:, j, None]
-        bq = N - cj * (xl * L + yl * M + zl * N)
-        cq = cj * (xl * xl + yl * yl + zl * zl) - 2.0 * zl
+        if tilt is None:
+            bq = N - cj * (xl * L + yl * M + zl * N)
+            cq = cj * (xl * xl + yl * yl + zl * zl) - 2.0 * zl
+        else:
+            ax = tilt[:, j, 0, None]
+            ay = tilt[:, j, 1, None]
+            az = np.sqrt(1.0 - ax * ax - ay * ay)
+            bq = ax * L + ay * M + az * N - cj * (xl * L + yl * M + zl * N)
+            cq = cj * (xl * xl + yl * yl + zl * zl) - 2.0 * (ax * xl + ay * yl + az * zl)
         disc = bq * bq - cj * cq
         miss = disc < 0.0
         den = bq + np.sqrt(np.where(miss, 0.0, disc))
@@ -145,7 +157,17 @@ def _loop(S, c, zv, dec, n, x, y, z, L, M, N, ok, h):
         zl = zl + s * N
         nx = -cj * xl
         ny = -cj * yl
-        nz = 1.0 - cj * zl
+        if tilt is None:
+            nz = 1.0 - cj * zl
+            front = nz
+            r2 = xl * xl + yl * yl
+        else:
+            along = ax * xl + ay * yl + az * zl       # height above the tangent plane
+            nx = ax + nx
+            ny = ay + ny
+            nz = az - cj * zl
+            front = 1.0 - cj * along
+            r2 = np.maximum(xl * xl + yl * yl + zl * zl - along * along, 0.0)
         cos_i = L * nx + M * ny + N * nz
         n1 = n[:, j, :]
         n2 = n[:, j + 1, :]
@@ -155,8 +177,8 @@ def _loop(S, c, zv, dec, n, x, y, z, L, M, N, ok, h):
         L[...] = (n1 * L + g * nx) / n2
         M[...] = (n1 * M + g * ny) / n2
         N[...] = (n1 * N + g * nz) / n2
-        ok &= ~(miss | bad_den | tir | (nz <= 0.0))
-        h[:, j, :] = np.sqrt(xl * xl + yl * yl)
+        ok &= ~(miss | bad_den | tir | (front <= 0.0))
+        h[:, j, :] = np.sqrt(r2)
         x[...] = xl + dx
         y[...] = yl + dy
         z[...] = zl + zv[:, j, None]
