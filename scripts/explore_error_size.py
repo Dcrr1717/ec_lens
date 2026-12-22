@@ -44,7 +44,8 @@ def main():
     _, (c, t, _) = sp.evaluate(X, G)
     smp = draw(np.random.default_rng(777), 2000, sp)
     few = {k: v[:400] for k, v in smp.items()}
-    out = {"designs": len(X), "detectable_ln_ratio_80_percent_power": float(power), "levels": {}}
+    out = {"designs": len(X), "detectable_ln_ratio_80_percent_power": float(power), "levels": {},
+           "nominal": nom.round(4).tolist(), "p90": {}}
     L = ["# Exploration: does the nominal spot predict the built lens?", "",
          f"{len(X)} different designs of the first robustness study (track <= 60 mm), all of them chosen for x1. "
          "Nothing was optimised. 2 000 samples per design; 400 where the last lens moves.", "",
@@ -58,13 +59,15 @@ def main():
             mc = MonteCarlo(sp, s, tol, image_tilt=tilt)
             P = np.array([risk((mc.system_last_lens if move else mc.system)(c[i], t[i], G[i]), "p90") for i in range(len(X))])
             assert np.isfinite(P).all()
+            if name.startswith("+ turn"):
+                out["p90"][f"x{k}"] = P.round(4).tolist()
             rows[name] = [float(np.median(P / nom)), float(spearmanr(nom, P)[0]), float(np.median(P))]
             L.append(f"| x{k} | {name} | {rows[name][0]:.2f} | {rows[name][1]:+.2f} | {rows[name][2]:.2f} |")
         out["levels"][f"x{k}"] = rows
     L += ["", f"With 25 replicates, the first study could see a difference between R and L of about {100 * power:.1f} % "
           "(80 % power, before the correction for several tests)."]
-    (folder / "exploration.md").write_text("\n".join(L) + "\n", encoding="utf-8")
-    (folder / "exploration.json").write_text(json.dumps(out, indent=1) + "\n")
+    (folder / "exploration.md").write_text("\n".join(L) + "\n", encoding="utf-8", newline="\n")
+    (folder / "exploration.json").write_text(json.dumps(out) + "\n", newline="\n")
     print("\n".join(L))
 
 
