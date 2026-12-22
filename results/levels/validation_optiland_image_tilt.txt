@@ -1,0 +1,16 @@
+Tilted image plane against optiland: 12 copies per design, errors at 4 times the limits.
+
+reference triplet
+  turn of the image plane: up to 0.63 degrees
+  spot refocused only 15.070 um, with the turn 15.058 um (medians)
+  our merit against optiland: largest relative difference 1.4e-03, median 2.1e-04
+
+best N of the first study
+  turn of the image plane: up to 0.70 degrees
+  spot refocused only 13.339 um, with the turn 11.252 um (medians)
+  our merit against optiland: largest relative difference 1.1e-03, median 1.5e-04
+
+best R of the first study
+  turn of the image plane: up to 0.72 degrees
+  spot refocused only 13.573 um, with the turn 11.239 um (medians)
+  our merit against optiland: largest relative difference 1.0e-03, median 1.0e-04

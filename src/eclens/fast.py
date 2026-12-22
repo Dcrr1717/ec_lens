@@ -14,11 +14,16 @@ import numpy as np
 
 
 @nb.njit(cache=True, fastmath=False)
-def rms_kernel(c, t, n, dec, tilt, z_ep, a, sinf, cosf, wf, pup):
+def rms_kernel(c, t, n, dec, tilt, z_ep, a, sinf, cosf, wf, pup, image_tilt=False):
     """RMS spot (um) of K systems; inf where any ray fails.
 
     c, t (K, S); n (K, S+1, W); dec, tilt (K, S, 2); z_ep (K,); a = half entrance pupil;
     sinf, cosf, wf (F,) fields and weights; pup (P, 2) unit pupil points.
+
+    With ``image_tilt`` the image plane may also turn about the x axis. The focus of field f
+    is then dz + theta * h_f, with h_f the height of its centroid on the best untilted plane;
+    dz and theta minimise the merit (a 2 x 2 linear system). All the fields lie on the y axis,
+    so a turn about the y axis would change nothing.
     """
     K, S = c.shape
     W = n.shape[2]
@@ -32,6 +37,11 @@ def rms_kernel(c, t, n, dec, tilt, z_ep, a, sinf, cosf, wf, pup):
     BY = np.empty(m)
     zv = np.empty(S)
     az = np.empty(S)
+    fa = np.empty(F)
+    fb = np.empty(F)
+    fc = np.empty(F)
+    hy = np.empty(F)
+    hb = np.empty(F)
     for k in range(K):
         zv[0] = 0.0
         for j in range(1, S):
@@ -121,12 +131,28 @@ def rms_kernel(c, t, n, dec, tilt, z_ep, a, sinf, cosf, wf, pup):
                 sa += p1 * p1 + p2 * p2
                 sb += u * p1 + v * p2
                 sc += u * u + v * v
+            fa[f], fb[f], fc[f], hy[f], hb[f] = sa / m, sb / m, sc / m, my, mby
             qa += wf[f] * sa / m
             qb += wf[f] * sb / m
             qc += wf[f] * sc / m
         if good and qa > 0.0:
             zi = -qb / qa
-            out[k] = 1e3 * np.sqrt(max(qc + zi * (2.0 * qb + zi * qa), 0.0))
+            ms = qc + zi * (2.0 * qb + zi * qa)
+            if image_tilt:
+                s0 = s1 = s2 = r0 = r1 = 0.0
+                for f in range(F):
+                    h = hy[f] + zi * hb[f]
+                    wa = wf[f] * fa[f]
+                    wb = wf[f] * (fb[f] + zi * fa[f])
+                    s0 += wa
+                    s1 += wa * h
+                    s2 += wa * h * h
+                    r0 += wb
+                    r1 += wb * h
+                det = s0 * s2 - s1 * s1
+                if det > 1e-9 * s0 * s2:
+                    ms += -(s2 * r0 - s1 * r1) / det * r0 - (s0 * r1 - s1 * r0) / det * r1
+            out[k] = 1e3 * np.sqrt(max(ms, 0.0))
         else:
             out[k] = np.inf
     return out

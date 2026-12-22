@@ -25,13 +25,13 @@ def train_draws(space, base, rep):
     return draw(np.random.default_rng([base, rep, 1]), K_TRAIN, space)
 
 
-def nominal_run(folder, base, rep, j, budget=RESTART):
+def nominal_run(folder, base, rep, j, budget=RESTART, variant="robust"):
     """One COMO-CatCMAwM run on (nominal RMS, track); stores its best feasible designs."""
     f = Path(folder) / f"nominal_r{rep:02d}_{j}.npz"
     if f.exists():
         return rep, j, 0.0
     t0 = time.perf_counter()
-    space = VARIANTS["robust"].space()
+    space = VARIANTS[variant].space()
     ev = LensEvaluator(space, budget=budget)
     run_comocatcma(ev, seed=seed_of(base, rep, 0, j))
     if ev.archive.n != budget:

@@ -153,13 +153,44 @@ def rms_reference(space: DesignSpace, c, t, element_glass, draws, tol):
     return np.where(np.isfinite(ev.rms) & (ev.G[:, 0] <= 0), ev.rms, np.inf)
 
 
-class MonteCarlo:
-    """Perturbed RMS of any design on one fixed set of samples (compiled kernel)."""
+def one_at_a_time(space: DesignSpace):
+    """Samples with one error at a time, for a sensitivity estimate without random numbers.
 
-    def __init__(self, space: DesignSpace, draws, tol: ToleranceModel = ToleranceModel()):
+    The first sample has no error; then every decentre and tilt at + one standard deviation and
+    every lens thickness at +- one, all at 20 C. Returns the draws and the weight of each sample
+    (1/2 for the pairs). See ``spot_from_sensitivities``.
+    """
+    sd = 0.8796 / 2                    # of the truncated normal, in units of the limit
+    rows = [(None, 0, 0.0, 0.0)]
+    for g in ("decentre", "tilt", "thickness"):
+        for j in range(int(np.prod(draw_shapes(space)[g]))):
+            rows += [(g, j, sd, 0.5), (g, j, -sd, 0.5)] if g == "thickness" else [(g, j, sd, 1.0)]
+    K = len(rows)
+    dr = {g: np.zeros((K,) + s) for g, s in draw_shapes(space).items()}
+    dr["temp"][:] = 0.5
+    for k, (g, j, s, _) in enumerate(rows):
+        if g is not None:
+            dr[g].reshape(K, -1)[k, j] = s
+    return dr, np.array([r[3] for r in rows])
+
+
+def spot_from_sensitivities(rms, weight):
+    """RMS of the spot over the errors, if their effects on its square just add up."""
+    ms = np.square(rms)
+    return float(np.sqrt(max(ms[0] + (weight[1:] * (ms[1:] - ms[0])).sum(), 0.0)))
+
+
+class MonteCarlo:
+    """Perturbed RMS of any design on one fixed set of samples (compiled kernel).
+
+    Every sample is refocused; with ``image_tilt`` its image plane is also turned.
+    """
+
+    def __init__(self, space: DesignSpace, draws, tol: ToleranceModel = ToleranceModel(), image_tilt=False):
         self.space = space
         self.draws = draws
         self.tol = tol
+        self.image_tilt = bool(image_tilt)
         rs = robust_spec(space.spec)
         th = np.deg2rad(np.asarray(rs.fields_deg))
         self._optics = (0.5 * float(rs.epd), np.sin(th), np.cos(th), np.asarray(rs.field_weights),
@@ -169,7 +200,31 @@ class MonteCarlo:
         """(K,) RMS of the perturbed copies of one system (c with the solved curvature)."""
         ck, tk, n_media, dec, tilt = perturbed_batch(self.space, c, t, element_glass, self.draws, self.tol)
         z_ep = first_order(ck, tk, n_media[:, :, self.space.spec.primary], self.space.topo.stop)["z_ep"]
-        return rms_kernel(ck, tk, n_media, dec, tilt, z_ep, *self._optics)
+        return rms_kernel(ck, tk, n_media, dec, tilt, z_ep, *self._optics, self.image_tilt)
+
+    def system_last_lens(self, c, t, element_glass, step=0.02, limit=0.5):
+        """As ``system``, after moving the last lens sideways to improve every sample.
+
+        The mean square spot is fitted by a quadratic function of the shift (dx, dy) from six
+        traces, and the system is traced again at its minimum (at most ``limit`` mm per axis).
+        The shift is kept only where it helps. Costs 7 traces per sample.
+        """
+        ck, tk, n_media, dec, tilt = perturbed_batch(self.space, c, t, element_glass, self.draws, self.tol)
+        z_ep = first_order(ck, tk, n_media[:, :, self.space.spec.primary], self.space.topo.stop)["z_ep"]
+        s1, s2 = self.space.topo.elements[-1]
+
+        def rms(shift):
+            d = dec.copy()
+            d[:, s1:s2 + 1, :] += np.asarray(shift)[..., None, :]
+            return rms_kernel(ck, tk, n_media, d, tilt, z_ep, *self._optics, self.image_tilt)
+
+        pts = step * np.array([[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1], [1, 1]], dtype=float)
+        base = [rms(p[None]) for p in pts]
+        x, y = pts.T
+        w = np.linalg.solve(np.stack([np.ones(6), x, y, x * x, y * y, x * y], axis=1), np.square(base))
+        H = np.stack([np.stack([2 * w[3], w[5]], -1), np.stack([w[5], 2 * w[4]], -1)], -2)
+        best = np.linalg.solve(H, -np.stack([w[1], w[2]], -1)[..., None])[..., 0]
+        return np.minimum(rms(np.clip(best, -limit, limit)), base[0])
 
     def __call__(self, xc, glass):
         """(B, K) RMS of every perturbed sample of every design."""

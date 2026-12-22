@@ -45,7 +45,7 @@ def euler(ax, ay):
     return rx, ry
 
 
-def build(c, t, n_w, dec, tilt, stop, z_img, spec):
+def build(c, t, n_w, dec, tilt, stop, z_img, spec, image_rx=0.0):
     """optiland model of one perturbed system for one wavelength (indices n_w of the media)."""
     op = oo.Optic()
     op.surfaces.add(index=0, radius=be.inf, thickness=be.inf)
@@ -57,7 +57,7 @@ def build(c, t, n_w, dec, tilt, stop, z_img, spec):
                         thickness=(t[j] if j < S - 1 else z_img - zv[-1]),
                         material=IdealMaterial(n=float(n_w[j + 1])), is_stop=(j == stop),
                         dx=float(dec[j, 0]), dy=float(dec[j, 1]), rx=float(rx), ry=float(ry))
-    op.surfaces.add(index=S + 1)
+    op.surfaces.add(index=S + 1, rx=float(image_rx))
     op.set_aperture(aperture_type="EPD", value=spec.epd)
     op.fields.set_type(field_type="angle")
     op.fields.add(y=0)

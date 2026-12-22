@@ -6,12 +6,14 @@
                 may cross the stop plane (clearance >= 0).
 ``robust``      the robustness study: every lens edge stays 0.2 mm or more from the stop
                 plane, so that the assembly errors cannot make the parts touch.
+``levels``      the study of the size of the errors (prereg/2026-12-22_error_levels.md): the same
+                with 0.3 mm, because its largest air-space error is 0.2 mm.
 
 The reference is the N-SK16 / F2 / N-SK16 Cooke triplet. Its stop lies at the back
 vertex of the negative lens, whose edge crosses the stop plane, so it is infeasible in
 ``clear_stop``. There the same lenses are used with the stop moved back by the first
 multiple of 0.005 of the second air space that clears the edge (fraction 0.105), and in
-``robust`` by the first one that leaves 0.2 mm (fraction 0.15).
+``robust`` by the first one that leaves 0.2 mm (fraction 0.15); in ``levels``, 0.3 mm (0.17).
 """
 from __future__ import annotations
 
@@ -50,4 +52,5 @@ VARIANTS = {
     "clear_stop": Variant("clear_stop", Spec(stop_clear_min=0.0), 20261222, 0.105, "results/clear_stop",
                           "results_raw/archives_clear_stop"),
     "robust": Variant("robust", Spec(stop_clear_min=0.2), 20261223, 0.15, "results/robust", "results_raw/robust"),
+    "levels": Variant("levels", Spec(stop_clear_min=0.3), 20261224, 0.17, "results/levels", "results_raw/levels"),
 }

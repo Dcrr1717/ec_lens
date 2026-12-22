@@ -22,7 +22,7 @@ import numpy as np
 from cmaes import CMA
 
 from .lens import DesignSpace
-from .robust import MonteCarlo, risk
+from .robust import MonteCarlo, ToleranceModel, one_at_a_time, risk, spot_from_sensitivities
 
 CAPS = (45.0, 50.0, 55.0, 60.0, 70.0)      # track limits, mm
 RESTART = 100_000                          # evaluations of one nominal run
@@ -150,9 +150,12 @@ class Scored:
 class Spender:
     """Counts the units spent and evaluates designs."""
 
-    def __init__(self, space: DesignSpace, draws=None, kind="p90"):
+    def __init__(self, space: DesignSpace, draws=None, kind="p90", tol=ToleranceModel(), image_tilt=False):
         self.space = space
         self.draws = draws
+        self.tol = tol
+        self.image_tilt = image_tilt
+        self.n_sens = len(one_at_a_time(space)[1])
         self.mc = {}
         self.K = 0 if draws is None else len(draws["temp"])
         self.kind = kind
@@ -167,16 +170,29 @@ class Spender:
         return rms, track, np.maximum(ev.G, 0.0).sum(axis=1), c, t
 
     def risk(self, c, t, glass, k=None):
-        """Risk of one design whose nominal system was already traced (first k samples, or all)."""
+        """Risk of one design whose nominal system was already traced.
+
+        Uses the first k samples, or all of them; k = "sens" gives the estimate from one error at
+        a time (``one_at_a_time``), which orders the designs but is not their P90.
+        """
         k = k or self.K
         if k not in self.mc:
-            self.mc[k] = MonteCarlo(self.space, {n: v[:k] for n, v in self.draws.items()})
-        self.spent += k * SAMPLE_COST
+            if k == "sens":
+                draws, self.weight = one_at_a_time(self.space)
+            else:
+                draws = {n: v[:k] for n, v in self.draws.items()}
+            self.mc[k] = MonteCarlo(self.space, draws, self.tol, self.image_tilt)
+        self.spent += self.cost(k)
+        if k == "sens":
+            return spot_from_sensitivities(self.mc[k].system(c, t, self.space.element_glass(glass[None])[0]), self.weight)
         return float(risk(self.mc[k].system(c, t, self.space.element_glass(glass[None])[0]), self.kind))
+
+    def cost(self, k):
+        return (self.n_sens if k == "sens" else k) * SAMPLE_COST
 
     @property
     def risk_cost(self):
-        return self.K * SAMPLE_COST
+        return self.cost(self.K)
 
 
 def score_pool(sp: Spender, pool: Pool, idx, scored: Scored):
@@ -213,12 +229,12 @@ def local_search(sp: Spender, pool: Pool, start, cap, units, seed, scored: Score
     than the best one sampled before them. The value of the start does not count: the search
     begins with a wide step and needs some generations to come back to it.
 
-    With ``k_search`` samples per design instead of all of them the search on the risk is
-    cheaper and noisier; its ``recheck`` best designs are then measured with all the samples,
+    With ``k_search`` samples per design instead of all of them (or "sens", one error at a time)
+    the search on the risk is cheaper and less exact; its ``recheck`` best designs are then measured with all the samples,
     and only those measurements count.
     """
     full = scored
-    small = robust and k_search is not None and k_search < sp.K
+    small = robust and k_search is not None and (k_search == "sens" or k_search < sp.K)
     if small:
         scored = Scored()
         units -= recheck * (1.0 + sp.risk_cost)
@@ -230,7 +246,7 @@ def local_search(sp: Spender, pool: Pool, start, cap, units, seed, scored: Score
               population_size=popsize, cov=C / s0**2)
     lam = opt.population_size
     end = sp.spent + units
-    need = 1.0 + ((k_search * SAMPLE_COST if small else sp.risk_cost) if robust else 0.0)
+    need = 1.0 + ((sp.cost(k_search) if small else sp.risk_cost) if robust else 0.0)
     history = []
     while sp.spent + lam * need <= end:
         good, bad = [], []

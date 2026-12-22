@@ -1,0 +1,17 @@
+{
+  "1": {
+    "S": {"runs": 9, "search": 0.0, "screen": 1.0, "spacing": 0.03},
+    "L": {"runs": 5, "search": 0.9, "screen": 0.1, "spacing": 0.1},
+    "R": {"runs": 5, "search": 0.7, "screen": 0.1, "spacing": 0.01, "k_search": "sens"}
+  },
+  "2": {
+    "S": {"runs": 9, "search": 0.0, "screen": 1.0, "spacing": 0.03},
+    "L": {"runs": 5, "search": 0.9, "screen": 0.1, "spacing": 0.01},
+    "R": {"runs": 5, "search": 0.7, "screen": 0.1, "spacing": 0.05, "k_search": "sens"}
+  },
+  "4": {
+    "S": {"runs": 9, "search": 0.0, "screen": 1.0, "spacing": 0.03},
+    "L": {"runs": 5, "search": 0.9, "screen": 0.1, "spacing": 0.1},
+    "R": {"runs": 5, "search": 0.7, "screen": 0.1, "spacing": 0.05, "k_search": "sens"}
+  }
+}
