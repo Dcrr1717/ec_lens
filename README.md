@@ -8,18 +8,20 @@ variable**. The comparison uses a **fixed budget of ray-traced designs**, and th
 hypotheses and analysis were **written down and committed before any benchmark run**.
 The benchmark was then repeated, with a second pre-registration, because the first
 one allowed lens edges to cross the aperture stop. A third pre-registered study asks
-whether it is worth **optimising with the manufacturing errors inside the loop**.
+whether it is worth **optimising with the manufacturing errors inside the loop**, and a
+fourth one whether the answer changes when those errors are two and four times larger.
 
-**Status.** Done: the tracer and its tests, the two fixed-budget benchmarks, and the
-robustness study with its sensitivity analysis. Not done yet: transfer between problems
+**Status.** Done: the tracer and its tests, the two fixed-budget benchmarks, the
+robustness study with its sensitivity analysis, and the study of the size of the errors. Not done yet: transfer between problems
 and surrogate models. Nothing in this README describes results of those parts.
 
 Every number below is copied from files the scripts generate:
 `results/clear_stop/summary.md` and `verification.txt` (second benchmark, the main one),
 `results/summary.md` (first benchmark), `results/validation_optiland.txt`,
 `results/stop_clearance.md`, and, for the robustness study, `summary.md`, `posthoc.md`,
-`sensitivity.md`, `verification.txt` and `validation_optiland_perturbed.txt` in
-`results/robust/`.
+`sensitivity.md`, `exploration.md`, `verification.txt` and
+`validation_optiland_perturbed.txt` in `results/robust/`, and `summary.md`, `posthoc.md`,
+`verification.txt` and `validation_optiland_image_tilt.txt` in `results/levels/`.
 
 ## Main results
 
@@ -74,6 +76,24 @@ strategy saw while optimising. All strategies cost the same.
   robust optimisation in general: see the section below and the limitations.
 
 ![Final P90 by strategy](figures/robust/fig1_final_p90.png)
+
+### Larger manufacturing errors (25 paired replicates, errors ×1, ×2 and ×4)
+
+Each strategy works for its own size of the errors, with the same cost as above, and every
+simulated lens is refocused and has its image plane turned.
+
+* **Optimising with the errors inside the loop was not worth it at any of the three sizes.**
+  The median change of the P90 of R against L is +0.0 % at ×1, −0.3 % at ×2 and −0.7 % at ×4,
+  none of them significant. The rule fixed before the runs asked for a reduction of 5 % or more
+  against both L and S.
+* **The difference moves in the expected direction as the errors grow, but this was not
+  confirmed:** −1.3 % from ×1 to ×4, interval −4.2 % to −0.0 %, p = 0.057 and 0.06 in the two tests.
+* **With large errors, what mattered was to measure them before choosing the final design**
+  (a check decided after seeing the results). At ×4 the design that L chose by its P90 has a P90
+  33.0 % lower than the best nominal design of the same search (lower in 24 of 25 replicates,
+  equal in one). At ×1 the difference is 1.7 %. That choice takes 5 % of the units of L.
+
+![Change of the P90 by size of the errors](figures/levels/fig1_change_by_level.png)
 
 ## The problem
 
@@ -139,6 +159,11 @@ differences are 9.95·10⁻¹⁴ mm in the image intercepts and 1.62·10⁻¹² 
 Both programs trace the same rays there. The beam is aimed at the pupil of the centred
 system; following the pupil moved by the errors changes the RMS by −0.22 % to +0.22 %.
 
+The turn of the image plane was compared with optiland using a last surface that is really
+tilted, at four times the limits (`scripts/validate_levels_optiland.py`, 3 designs, 12 samples
+each). The merit moves the focus of a whole field at once, so a small difference is expected:
+the largest is 0.14 %.
+
 ## Methods compared
 
 | Name | Glass handling | Implementation |
@@ -158,7 +183,7 @@ gradient-based optimisation, so it is not a new idea.
 
 ## Protocol and pre-registration
 
-Three pre-registrations, each committed before any run of its study:
+Four pre-registrations, each committed before any run of its study:
 
 * `prereg/2026-12-20_benchmark.md` (commit `4195a41`), first benchmark: methods, seeds,
   budget, metrics, hypotheses H1–H6 and tests. A sixth method (COMO-CatCMAwM) was added
@@ -171,6 +196,9 @@ Three pre-registrations, each committed before any run of its study:
   its outcome.
 * `prereg/2026-12-22_robustness.md` (commit `8e34b98`), robustness study: error model,
   strategies, seeds, hypotheses, decision rule and tests, with the pilot disclosed.
+* `prereg/2026-12-22_error_levels.md` (commit `0495a9f`), size of the errors: levels,
+  compensators, settings, hypotheses H1–H3, decision rule and tests. It was written knowing the
+  results of the robustness study, and it discloses the exploration and the pilot behind it.
 
 Statistics of the two benchmarks: two-sided Mann–Whitney U tests on hypervolume, Holm correction over the
 15 pairs at each budget, and the Vargha–Delaney A12 effect size (probability that a
@@ -361,11 +389,99 @@ design of N, S, R and L is the same with the vectorised tracer (6 decimals print
 of its samples traced in optiland differ by less than 10⁻¹² µm. Strategies S and R of one
 replicate, run again, give the same designs bit by bit.
 
+## Study of the size of the errors
+
+**Why.** Two published comparisons on triplets of 50 mm and F/5 found a gain from designing for
+the built lens. Bauman and Schneider (2018) report a mean wavefront error of 0.502 instead of
+0.808 waves, and Gu, Wang and Yan (2020) an 80th percentile of 0.872 instead of 1.055 waves. The
+robustness study above found none. Two differences stand out. Their errors are larger: the
+decentre has a standard deviation per axis about 16 and 5 times that of this project, and it acts
+on every surface instead of every lens. And they compare with one local optimisation of a starting
+design, not with a wide search. Sasián (2021), with surfaces tilted by 0.1°, reports for a triplet
+of the same focal length and aperture a smaller spread (0.036 instead of 0.049 waves) but not a
+better mean (0.37 against 0.34 waves). These papers measure the wavefront error, not the RMS spot.
+
+An exploration on 153 stored designs, where nothing was optimised, pointed at the size of the
+errors (`results/robust/exploration.md`): with the image plane turned, the rank correlation between
+the nominal spot and the P90 is +0.83 at ×1, +0.27 at ×2 and −0.17 at ×4.
+
+![Nominal spot against P90](figures/levels/fig3_nominal_vs_built.png)
+
+**What changes.** All the manufacturing limits are multiplied by 1, 2 or 4. At ×4 the decentre limit
+is 0.1 mm, the commercial value of Shannon's table; thickness, tilt, index and Abbe number are then
+looser than that class. The image plane is refocused and turned for every sample, two of the
+compensators used in both papers. The lens edges keep 0.3 mm from the stop instead of 0.2 mm.
+S, L and R work separately for each level with at most 1 000 000 units. A pilot with other seeds chose their
+settings at each level (6 settings of S, 8 of L, 17 of R). In all three, the best R estimated the risk
+from one error at a time (19 copies instead of 64) and then measured its best designs with the
+64 samples.
+
+**Results** at track ≤ 60 mm. A difference counts as significant only if a Wilcoxon signed-rank
+test and a sign-flip permutation test of the mean agree, each with Holm correction over the seven
+comparisons:
+
+| Comparison | Change [95 % interval] | lower / equal / higher | p Wilcoxon | p permutation | Lower by 5 % or more |
+|---|---|---|---|---|---|
+| R / L at ×1 | +0.0 % [−0.4 %, +0.6 %] | 11 / 0 / 14 | 0.95 | 0.28 | no |
+| R / S at ×1 | −8.6 % [−13.7 %, −2.9 %] | 21 / 0 / 4 | 0.017 | 0.032 | yes |
+| R / L at ×2 | −0.3 % [−2.0 %, +0.4 %] | 16 / 0 / 9 | 0.95 | 0.87 | no |
+| R / S at ×2 | −2.2 % [−11.7 %, +0.1 %] | 16 / 0 / 9 | 0.25 | 0.28 | no |
+| R / L at ×4 | −0.7 % [−1.5 %, +0.1 %] | 17 / 0 / 8 | 0.9 | 0.91 | no |
+| R / S at ×4 | −4.8 % [−7.6 %, −1.8 %] | 21 / 0 / 4 | 0.057 | 0.18 | no |
+| R / L at ×4 over R / L at ×1 | −1.3 % [−4.2 %, −0.0 %] | 18 / 0 / 7 | 0.057 | 0.06 | no |
+
+* **H1, at ×1 R and L differ by less than 5 %: supported.**
+* **H2, at ×4 R is lower than L by 5 % or more: not supported.** The interval excludes a median
+  gain of 5 %. The pre-registration says that the pilot already pointed this way.
+* **H3, the advantage of R grows from ×1 to ×4: not supported.** The direction is the expected
+  one and the p values are close to 0.05, so this study does not settle it.
+* **Decision rule: not worth it at ×1, ×2 or ×4.** At ×1, R is clearly lower than S, but so is L
+  (−11.8 %), which never optimises with the errors: the gain comes from searching more.
+
+![Final P90 by strategy and size of the errors](figures/levels/fig2_final_p90.png)
+
+At ×1 the median P90 of R (7.317 µm) is higher than that of L (6.880 µm), although the median of the
+paired ratios is +0.0 %: the replicates differ much more from each other than R from L, which is why the
+comparisons are paired.
+
+**Other compensators and track limits (descriptive).** With refocus only, or also moving the last
+lens sideways, the median change of R against L stays between −1.4 % and +0.8 % at the three
+levels. Over the five track limits it stays between −1.6 % and +0.6 %.
+
+**Checks decided after seeing the results** (`results/levels/posthoc.md`, not pre-registered):
+
+* Choosing by the built lens. L against the best nominal design of its own search, on unseen
+  samples:
+
+  | Errors | P90 of the best nominal design | P90 of L | Change [95 % interval] | lower / equal / higher |
+  |---|---|---|---|---|
+  | ×1 | 7.955 µm | 6.880 µm | −1.7 % [−8.0 %, +0.0 %] | 15 / 9 / 1 |
+  | ×2 | 11.509 µm | 9.205 µm | −15.2 % [−28.3 %, −4.4 %] | 22 / 1 / 2 |
+  | ×4 | 20.730 µm | 13.409 µm | −33.0 % [−43.6 %, −21.0 %] | 24 / 1 / 0 |
+
+  The P90 columns are medians over the replicates; the change is the median of the paired ratios.
+  So this result does not say that the errors can be ignored. It says that, here, measuring them on
+  a shortlist gave nearly all that optimising with them gave.
+* The last step of R does lower the unseen P90 at ×4, by 1.5 % in the median and in 21 of 25
+  replicates (descriptive, in `summary.md`). L gets as far by spending those units on its nominal search.
+* Two of the 2 250 final scores contain samples with a failed ray (97 and 101 of 10 000, both at ×4 and
+  track ≤ 45 mm). They count as infinite spots; being about 1 %, they leave the P90 defined.
+
+**Verification** (`scripts/verify_levels.py`, written before the results). The 1 500 stored designs
+were evaluated again: all feasible, with the same nominal RMS, track and training P90. The final P90 of
+the best design of L and of R at each level is the same with the vectorised tracer (6 decimals printed);
+20 samples of each one, traced in optiland with a really tilted image plane, differ by at most 0.11 %. In
+2 000 simulated copies of every design with track ≤ 60 mm, at its own level, no lens comes nearer than
+0.218 mm to the stop plane. Four strategy runs of one replicate, repeated from its stored nominal runs,
+give the same designs bit by bit. Leaving out one replicate never changes the outcome of R against L. It
+does change R against S at ×1 (no longer significant in 10 of the 25 cases) and H3 (significant in 3 of
+the 25).
+
 ## Reproducing the results
 
 ```
 uv venv --python 3.12 && uv pip install -e ".[test]"
-python -m pytest                                          # 50 tests
+python -m pytest                                          # 59 tests
 python scripts/validate_optiland.py                       # comparison with optiland
 
 # first benchmark (no stop clearance)
@@ -388,12 +504,22 @@ python scripts/posthoc_robust.py                          # results/robust/posth
 python scripts/sensitivity_robust.py                      # results/robust/sensitivity.md
 python scripts/verify_robust.py                           # results/robust/verification.txt
 python scripts/make_robust_figures.py                     # figures/robust/
+
+# size of the errors; the exploration needs the results of the robustness study
+python scripts/explore_error_size.py                      # results/robust/exploration.md
+python scripts/validate_levels_optiland.py                # turned image plane
+python scripts/run_levels.py                              # resumes where it stopped
+python scripts/analyse_levels.py                          # results/levels/summary.md
+python scripts/posthoc_levels.py                          # results/levels/posthoc.md
+python scripts/verify_levels.py                           # results/levels/verification.txt
+python scripts/make_levels_figures.py                     # figures/levels/
 ```
 
 With 8 processes on a desktop CPU, the first benchmark took 65.3 minutes and the second
 74.2; versions and timing are in the `benchmark_environment.json` of each results folder.
 The robustness study took 87.1 minutes (`results/robust/robust_environment.json`); its Monte
 Carlo kernel is compiled with numba, and a test checks it against the vectorised tracer.
+The study of the size of the errors took 68.5 minutes (`results/levels/levels_environment.json`).
 `run_benchmark.py` does not overwrite existing results: move them away to repeat a run.
 `tests/test_algorithms.py` checks that the same seed gives the same archive.
 `scripts/run_benchmark.py --quick` is a smoke test.
@@ -412,13 +538,15 @@ src/eclens/robust.py      tolerance and temperature Monte Carlo, risk measures
 src/eclens/fast.py        compiled kernel of the Monte Carlo
 src/eclens/strategies.py  strategies N, S, L and R of the robustness study
 src/eclens/robust_runs.py seeds, samples and nominal runs of the robustness study
+src/eclens/levels.py      S, L and R for several sizes of the errors
 data/glass/schott/        24 glass files from refractiveindex.info (CC0), unmodified
-prereg/                   the three pre-registrations
+prereg/                   the four pre-registrations
 scripts/                  experiments, tables, figures, checks
 results/                  first benchmark (compressed JSON) and generated summaries
 results/clear_stop/       second benchmark, summary and verification
 results/robust/           robustness study: runs, summary, checks, sensitivity
-figures/                  PNG and PDF figures; clear_stop/ and robust/ for the other two studies
+results/levels/           size of the errors: runs, summary, checks
+figures/                  PNG and PDF figures; clear_stop/, robust/ and levels/ for the other studies
 tests/                    tests
 ```
 
@@ -444,6 +572,10 @@ tests/                    tests
   piloted with its final split. The errors do not include wedge, surface irregularity or
   temperature gradients, and the tolerance limits are not those of a real manufacturer.
   The cost counts traced rays, not seconds.
+* **Size of the errors.** All the errors grow together, in fixed proportions. R still spends only
+  20 % of 500 000 units on the risk; the pilot settings with a larger share did worse, but they do not
+  cover every robust optimiser. The levels share their nominal runs, so they are not three independent
+  studies. The fields lie on one line, so a turn of the image plane about the other axis is not tested.
 * The hypervolume uses a normalisation fixed after the pilot runs of the first benchmark
   (disclosed in its pre-registration).
 
@@ -466,6 +598,16 @@ tests/                    tests
 * Bauman and Schneider, Optics Express 26(11):13819 (2018), and Gu, Wang and Yan, *Optical
   system optimization method for as-built performance based on nodal aberration theory*, Optics
   Express 28(6):7928 (2020): optimising a lens for its performance as built.
+* Sasián, Applied Sciences 11(9):3928 (2021), and *Lens desensitizing: theory and practice*, Applied
+  Optics 61(3):A62 (2022; abstract read): according to the second, a well optimised lens is often
+  already desensitised, and going further needs new degrees of freedom or another form of lens.
+* McGuire, *Designing easily manufactured lenses using a global method*, Proc. SPIE 6342, 63420O (2006;
+  abstract read): global optimisation, then sorting by predicted as-built performance. S and L follow
+  the same idea.
+* Rogers, *Global optimization and desensitization*, Proc. SPIE 9633, 96330S (2015; abstract read):
+  a sensitivity term during the global search.
+* Kruisselbrink, Emmerich, Deutz and Bäck, IEEE CEC 2010, doi:10.1109/CEC.2010.5586235 (abstract
+  read): a Kriging model inside CMA-ES to estimate robustness with fewer evaluations. Not tried here.
 * Mak, Morton and Wood, Operations Research Letters 24 (1999): why the value seen while
   optimising on a sample is optimistic, and has to be measured again on other samples.
 * Hamano, Nomura, Saito, Uchida and Shirakawa, *CatCMA with Margin for Single- and

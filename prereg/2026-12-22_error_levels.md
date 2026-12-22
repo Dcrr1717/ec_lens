@@ -102,4 +102,10 @@ diffraction or vignetting. The fields of the merit lie on one line, so a turn of
 about the other axis has no effect. The conclusions hold for these strategies and this budget.
 
 ## Changes after registration
-None.
+None in the design, the hypotheses, the tests or the decision rule.
+
+- 2026-12-22, during the runs and before any result: `scripts/verify_levels.py` and
+  `scripts/make_levels_figures.py` added (commit `144349b`).
+- 2026-12-22, after the results: `scripts/posthoc_levels.py` added (failed rays, L against the best
+  nominal design of its own search, L against S). It is labelled as not pre-registered and changes no
+  outcome. Labels of one figure changed.

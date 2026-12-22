@@ -1,0 +1,86 @@
+{
+  "python": "3.12.13",
+  "platform": "Windows-11-10.0.26300-SP0",
+  "processor": "AMD64 Family 23 Model 113 Stepping 0, AuthenticAMD",
+  "numpy": "2.5.5",
+  "scipy": "1.18.1",
+  "numba": "0.68.1",
+  "cmaes": "0.13.1",
+  "workers": 8,
+  "stage_seconds": {
+    "nominal": 1734.2032818000007,
+    "searches": 1448.9535355000007,
+    "strategies": 383.22465499999817,
+    "score": 542.6220818000002
+  },
+  "base_seed": 20261224,
+  "replicates": 25,
+  "nominal_run": 100000,
+  "units": 1000000,
+  "test_samples": 10000,
+  "settings": {
+    "1": {
+      "S": {
+        "runs": 9,
+        "search": 0.0,
+        "screen": 1.0,
+        "spacing": 0.03
+      },
+      "L": {
+        "runs": 5,
+        "search": 0.9,
+        "screen": 0.1,
+        "spacing": 0.1
+      },
+      "R": {
+        "runs": 5,
+        "search": 0.7,
+        "screen": 0.1,
+        "spacing": 0.01,
+        "k_search": "sens"
+      }
+    },
+    "2": {
+      "S": {
+        "runs": 9,
+        "search": 0.0,
+        "screen": 1.0,
+        "spacing": 0.03
+      },
+      "L": {
+        "runs": 5,
+        "search": 0.9,
+        "screen": 0.1,
+        "spacing": 0.01
+      },
+      "R": {
+        "runs": 5,
+        "search": 0.7,
+        "screen": 0.1,
+        "spacing": 0.05,
+        "k_search": "sens"
+      }
+    },
+    "4": {
+      "S": {
+        "runs": 9,
+        "search": 0.0,
+        "screen": 1.0,
+        "spacing": 0.03
+      },
+      "L": {
+        "runs": 5,
+        "search": 0.9,
+        "screen": 0.1,
+        "spacing": 0.1
+      },
+      "R": {
+        "runs": 5,
+        "search": 0.7,
+        "screen": 0.1,
+        "spacing": 0.05,
+        "k_search": "sens"
+      }
+    }
+  }
+}

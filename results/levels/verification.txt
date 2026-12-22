@@ -1,0 +1,20 @@
+1. 1500 delivered designs evaluated again: 0 infeasible or too long; nominal RMS within 0.0e+00 (relative), track within 0.0e+00 mm
+2. training P90 evaluated again: within 0.0e+00 (relative)
+3. x1, best of L (replicate 6): stored P90 5.490592 um, plain numpy 5.490592 um; optiland on 20 samples: largest relative difference 1.4e-04
+3. x1, best of R (replicate 13): stored P90 6.023375 um, plain numpy 6.023375 um; optiland on 20 samples: largest relative difference 2.7e-04
+3. x2, best of L (replicate 5): stored P90 7.839218 um, plain numpy 7.839218 um; optiland on 20 samples: largest relative difference 3.9e-04
+3. x2, best of R (replicate 17): stored P90 7.825875 um, plain numpy 7.825875 um; optiland on 20 samples: largest relative difference 3.5e-04
+3. x4, best of L (replicate 17): stored P90 11.510268 um, plain numpy 11.510268 um; optiland on 20 samples: largest relative difference 1.1e-03
+3. x4, best of R (replicate 17): stored P90 11.050455 um, plain numpy 11.050455 um; optiland on 20 samples: largest relative difference 8.4e-04
+4. smallest clearance to the stop over 2 000 copies of every design at track <= 60 mm: x1 0.251 mm, x2 0.244 mm, x4 0.218 mm
+5. replicate 24, S at x4 run again: the same designs, bit by bit
+5. replicate 24, L at x4 run again: the same designs, bit by bit
+5. replicate 24, R at x4 run again: the same designs, bit by bit
+5. replicate 24, R at x1 run again: the same designs, bit by bit
+6. R/L x1: significant False, lower by 5 % or more False; without one replicate these change in 0 and 0 of 25 cases
+6. R/S x1: significant True, lower by 5 % or more True; without one replicate these change in 10 and 10 of 25 cases
+6. R/L x2: significant False, lower by 5 % or more False; without one replicate these change in 0 and 0 of 25 cases
+6. R/S x2: significant False, lower by 5 % or more False; without one replicate these change in 0 and 0 of 25 cases
+6. R/L x4: significant False, lower by 5 % or more False; without one replicate these change in 0 and 0 of 25 cases
+6. R/S x4: significant False, lower by 5 % or more False; without one replicate these change in 1 and 0 of 25 cases
+6. H3: significant False, lower by 5 % or more False; without one replicate these change in 3 and 0 of 25 cases

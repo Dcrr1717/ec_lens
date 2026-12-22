@@ -34,14 +34,14 @@ def fig_change(D, reps, out):
             m, lo, hi = (100 * (t[q] - 1) for q in ("ratio", "lo", "hi"))
             ax.vlines(i + 0.16, lo, hi, color=INK, lw=2, zorder=3)
             ax.scatter([i + 0.16], [m], s=46, color=INK, edgecolors="white", linewidths=1, zorder=4)
-            ax.annotate(f"{m:+.1f} %", (i + 0.16, m), xytext=(8, 0), textcoords="offset points", va="center", fontsize=9, color=INK)
+            ax.annotate(f"{m:+.1f} %".replace("-", "−"), (i + 0.16, m), xytext=(8, 0), textcoords="offset points", va="center", fontsize=9, color=INK)
         ax.set_xticks(range(len(LEVELS)), [f"×{k:g}" for k in LEVELS])
         ax.set_xlim(-0.45, len(LEVELS) - 0.35)
         ax.grid(axis="x", visible=False)
         ax.set_title(title, loc="left", fontsize=10, color=INK)
         ax.set_xlabel("Size of the manufacturing errors")
-    axs[0].set_ylabel("Change of the final P90 (%), lower is better")
-    fig.suptitle(f"{len(reps)} replicates (blue), median and 95 % interval (black); the grey band is ±5 %, too small to call useful",
+    axs[0].set_ylabel("Change of the final P90 (%)")
+    fig.suptitle(f"{len(reps)} replicates (blue), median and 95 % interval (black); lower is better; the grey band is ±5 %",
                  x=0.01, ha="left", fontsize=9.5, color=INK2)
     fig.tight_layout()
     save(fig, "fig1_change_by_level", out)
