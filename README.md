@@ -665,8 +665,8 @@ the sources are other runs.
 
 * **G against D.** At F/4 the median difference is +0.0248 [+0.0065, +0.0315]; at ±25° it is −0.0032 [−0.0172, +0.0073]. This comparison
   was not one of the tests, so it is not a confirmed gain.
-* **The sign helped where it mattered less.** On designs taken at random, F predicts the distortion limit right in 79 % and 80 % of the
-  cases, against 73 % and 74 % for D. On the designs that the model chooses, which decide the result, there is hardly any
+* **The sign improved the prediction on random designs, hardly on the chosen ones.** On designs taken at random, F predicts the distortion limit right in 79 % and 80 % of the
+  cases, against 73 % and 74 % for D. On the designs that the model chooses there is hardly any
   difference: 83 % against 82 %, and 77 % against 78 %.
 * **G explores more.** Only 57 % of the designs it chooses are feasible, against 82 % and 76 % for F.
 
