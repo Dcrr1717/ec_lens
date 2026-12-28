@@ -8,6 +8,7 @@ Only the predicted mean is computed.
 """
 from __future__ import annotations
 
+import numba as nb
 import numpy as np
 from scipy.linalg import cho_factor, cho_solve
 from scipy.optimize import minimize
@@ -17,14 +18,24 @@ LOG_LENGTH = (-3.0, 5.0)
 LOG_NUGGET = (np.log(1e-8), 0.0)
 
 
-def matern52(r2):
-    r = np.sqrt(5.0 * r2)
-    return (1.0 + r + r * r / 3.0) * np.exp(-r)
-
-
-def scaled_sq_dist(A, B, length):
-    a, b = A / length, B / length
-    return np.maximum((a * a).sum(1)[:, None] + (b * b).sum(1)[None] - 2.0 * a @ b.T, 0.0)
+@nb.njit(cache=True)
+def matern52(A, B, length):
+    """(len(A), len(B)) kernel matrix. Row by row: the work arrays stay in the processor cache."""
+    n, d = B.shape
+    T = (B / length).T.copy()
+    S = A / length
+    K = np.empty((len(A), n))
+    r2 = np.empty(n)
+    for i in range(len(A)):
+        r2[:] = 0.0
+        for k in range(d):
+            x = S[i, k]
+            for j in range(n):
+                r2[j] += (x - T[k, j]) ** 2
+        for j in range(n):
+            r = np.sqrt(5.0 * r2[j])
+            K[i, j] = (1.0 + r + r * r / 3.0) * np.exp(-r)
+    return K
 
 
 def standardise(Y):
@@ -84,13 +95,13 @@ class Kriging:
         self.X = X
         self.length = np.exp(self.p[:-1])
         self.mu, self.sd = standardise(Y)
-        C = matern52(scaled_sq_dist(X, X, self.length))
+        C = matern52(X, X, self.length)
         C[np.diag_indices(len(X))] += np.exp(self.p[-1])
         self.a = cho_solve(cho_factor(C, lower=True), (Y - self.mu) / self.sd)
         return self
 
     def __call__(self, X):
-        return self.mu + self.sd * (matern52(scaled_sq_dist(X, self.X, self.length)) @ self.a)
+        return self.mu + self.sd * (matern52(X, self.X, self.length) @ self.a)
 
 
 class Transferred:

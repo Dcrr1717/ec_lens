@@ -3,7 +3,7 @@ import numpy as np
 import pytest
 from scipy.optimize import approx_fprime
 
-from eclens.kriging import Kriging, Transferred, objective, standardise
+from eclens.kriging import Kriging, Transferred, matern52, objective, standardise
 from eclens.lens import Triplet
 from eclens.objspace import ObjectiveSpace, nondominated
 from eclens.transfer import (FREE_SHARE, SOURCE_SPEC, STRATEGIES, TARGETS, Recorder, first_population, inverse,
@@ -147,3 +147,10 @@ def test_recorder_counts_a_split_batch_once():
     with pytest.raises(BudgetExhausted):
         rec(x, g)
     assert [c[:2] for c in rec.calls] == [(0, 5), (5, 7)] and np.isfinite(rec.G).all()
+
+
+def test_compiled_kernel_is_matern_5_2():
+    rng = np.random.default_rng(8)
+    A, B, length = rng.random((7, 4)), rng.random((9, 4)), np.array([0.3, 1.0, 2.0, 5.0])
+    r = np.sqrt(5 * (((A[:, None] - B[None]) / length) ** 2).sum(axis=2))
+    np.testing.assert_allclose(matern52(A, B, length), (1 + r + r**2 / 3) * np.exp(-r), rtol=1e-12)
