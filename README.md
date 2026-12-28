@@ -106,7 +106,7 @@ A triplet was already optimised at F/5 and ±20°. Two similar ones are now need
 
 * **Copying the earlier designs and filtering the candidates with a Kriging model beat copying
   alone in both problems:** median gain in HV of +0.037 (interval +0.000 to +0.087) and +0.061
-  (+0.041 to +0.086), p < 0.01 in both tests after Holm correction.
+  (+0.041 to +0.085), p < 0.01 in both tests after Holm correction.
 * **Letting the model also learn from the earlier problem did not add a detectable
   improvement:** +0.002 and +0.006, with intervals on both sides of zero.
 * **Copying alone was better than starting from scratch at ±25° (+0.042). At F/4 no difference
