@@ -32,6 +32,7 @@ BASE = 20261227
 PILOT_BASE = 9301
 TARGET_NAMES = ("F4", "25deg")
 STRATEGY_NAMES = ("A", "B", "C", "D", "E")
+CONTROLS = {"A0": ("A", "C"), "B0": ("B", "D")}      # without the model, population and batch of the one with it
 SETTINGS_FILE = ROOT / "prereg" / "transfer_settings.json"
 TRACK_CAP = 60.0
 
@@ -133,8 +134,8 @@ def strategy_task(folder, sources, base, target, rep, name, setting, budget, tag
     f = Path(folder) / f"run_{target}_{name}{tag}_r{rep:02d}.json"
     if f.exists():
         return f.stem, 0.0
-    source = load_source(sources, rep) if STRATEGIES[name][0] else None
-    rec, info = solve(target, name, [base, TARGET_NAMES.index(target), rep], source, budget=budget, **setting)
+    source = load_source(sources, rep) if STRATEGIES[name[0]][0] else None
+    rec, info = solve(target, name[0], [base, TARGET_NAMES.index(target), rep], source, budget=budget, **setting)
     a = rec.archive
     feas = np.flatnonzero(a.cv <= 0)
     front = feas[nondominated(ObjectiveSpace().normalise(a.F[feas]))] if len(feas) else feas
@@ -184,6 +185,15 @@ def reference_task(folder, base, target, rep, budget):
     return f.stem, time.perf_counter() - t0
 
 
+def with_controls(settings):
+    """The settings of the pilot plus those of the two controls."""
+    out = dict(settings)
+    for name, (_, like) in CONTROLS.items():
+        s = settings[like]
+        out[name] = {"pop": s["pop"], "offspring": s["batch"], **({"share": s["share"]} if "share" in s else {})}
+    return out
+
+
 def stage(pool, title, fn, tasks, every=25):
     t0 = time.perf_counter()
     futs = [pool.submit(fn, *t) for t in tasks]
@@ -202,7 +212,8 @@ def main():
     ap.add_argument("--workers", type=int, default=8)
     ap.add_argument("--quick", action="store_true")
     a = ap.parse_args()
-    settings = json.loads(SETTINGS_FILE.read_text())
+    settings = with_controls(json.loads(SETTINGS_FILE.read_text()))
+    names = STRATEGY_NAMES + tuple(CONTROLS)
     base, budget, ref_budget = BASE, 1000, 100_000
     archives, raw, out_dir = ROOT / VARIANTS["clear_stop"].raw, ROOT / "results_raw" / "transfer", ROOT / "results" / "transfer"
     if a.quick:
@@ -214,12 +225,12 @@ def main():
     reps, seconds = range(a.reps), {}
     with ProcessPoolExecutor(a.workers) as ex:
         seconds["sources"] = stage(ex, "sources", source_task, [(str(archives), str(raw), base, r) for r in reps])
-        jobs = [(str(raw), str(raw), base, t, r, n, settings[n], budget) for n in STRATEGY_NAMES[::-1]
+        jobs = [(str(raw), str(raw), base, t, r, n, settings[n], budget) for n in names[::-1]
                 for t in TARGET_NAMES for r in reps]
         seconds["strategies"] = stage(ex, "strategies", strategy_task, jobs)
         seconds["reference"] = stage(ex, "reference", reference_task,
                                      [(str(raw), base, t, r, ref_budget) for t in TARGET_NAMES for r in reps])
-    runs = [json.loads((raw / f"run_{t}_{n}_r{r:02d}.json").read_text()) for t in TARGET_NAMES for n in STRATEGY_NAMES for r in reps]
+    runs = [json.loads((raw / f"run_{t}_{n}_r{r:02d}.json").read_text()) for t in TARGET_NAMES for n in names for r in reps]
     refs = [json.loads((raw / f"reference_{t}_r{r:02d}.json").read_text()) for t in TARGET_NAMES for r in reps]
     src = []
     for r in reps:

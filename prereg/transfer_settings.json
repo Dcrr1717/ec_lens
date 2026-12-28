@@ -1,0 +1,28 @@
+{
+  "A": {
+    "pop": 30,
+    "offspring": 30
+  },
+  "B": {
+    "pop": 20,
+    "share": 1.0,
+    "offspring": 10
+  },
+  "C": {
+    "pop": 100,
+    "depth": 10,
+    "batch": 10
+  },
+  "D": {
+    "pop": 100,
+    "depth": 1,
+    "share": 1.0,
+    "batch": 10
+  },
+  "E": {
+    "pop": 100,
+    "depth": 1,
+    "share": 1.0,
+    "batch": 10
+  }
+}
