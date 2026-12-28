@@ -9,11 +9,14 @@ hypotheses and analysis were **written down and committed before any benchmark r
 The benchmark was then repeated, with a second pre-registration, because the first
 one allowed lens edges to cross the aperture stop. A third pre-registered study asks
 whether it is worth **optimising with the manufacturing errors inside the loop**, and a
-fourth one whether the answer changes when those errors are two and four times larger.
+fourth one whether the answer changes when those errors are two and four times larger. A
+fifth one asks how to **reuse an earlier optimisation** when a similar lens is needed and only
+1 000 simulations are allowed.
 
 **Status.** Done: the tracer and its tests, the two fixed-budget benchmarks, the
-robustness study with its sensitivity analysis, and the study of the size of the errors. Not done yet: transfer between problems
-and surrogate models. Nothing in this README describes results of those parts.
+robustness study with its sensitivity analysis, the study of the size of the errors, and the
+reuse study with surrogate models. Not done: lenses with more elements, illumination, and
+other ways of transferring what was learned.
 
 Every number below is copied from files the scripts generate:
 `results/clear_stop/summary.md` and `verification.txt` (second benchmark, the main one),
@@ -21,7 +24,8 @@ Every number below is copied from files the scripts generate:
 `results/stop_clearance.md`, and, for the robustness study, `summary.md`, `posthoc.md`,
 `sensitivity.md`, `exploration.md`, `verification.txt` and
 `validation_optiland_perturbed.txt` in `results/robust/`, and `summary.md`, `posthoc.md`,
-`verification.txt` and `validation_optiland_image_tilt.txt` in `results/levels/`.
+`verification.txt` and `validation_optiland_image_tilt.txt` in `results/levels/`. For the reuse
+study: `summary.md`, `posthoc.md` and `verification.txt` in `results/transfer/`.
 
 ## Main results
 
@@ -94,6 +98,25 @@ simulated lens is refocused and has its image plane turned.
   equal in one). At ×1 the difference is 1.7 %. That choice takes 5 % of the units of L.
 
 ![Change of the P90 by size of the errors](figures/levels/fig1_change_by_level.png)
+
+### Reusing an earlier optimisation (25 paired replicates, 1 000 simulations of the new problem)
+
+A triplet was already optimised at F/5 and ±20°. Two similar ones are now needed: F/4 with
+±20°, and F/5 with ±25°. The measure is the hypervolume (HV) after 1 000 simulations.
+
+* **Copying the earlier designs and filtering the candidates with a Kriging model beat copying
+  alone in both problems:** median gain in HV of +0.037 (interval +0.000 to +0.087) and +0.061
+  (+0.041 to +0.086), p < 0.01 in both tests after Holm correction.
+* **Letting the model also learn from the earlier problem did not add a detectable
+  improvement:** +0.002 and +0.006, with intervals on both sides of zero.
+* **Copying alone was better than starting from scratch at ±25° (+0.042). At F/4 no difference
+  was detected in HV,** although I expected one. The copied designs lie at the limit of the
+  constraints, and in the median run none of the 20 copies is feasible in the new problem.
+* **Kriging does not save time here.** It pays off when one simulation costs more than about 2 to
+  3 ms, and here a whole run of 1 000 simulations from scratch takes about 0.5 s. Simulations are
+  counted to imitate an expensive one.
+
+![Differences of hypervolume](figures/transfer/fig1_differences.png)
 
 ## The problem
 
@@ -183,7 +206,7 @@ gradient-based optimisation, so it is not a new idea.
 
 ## Protocol and pre-registration
 
-Four pre-registrations, each committed before any run of its study:
+Five pre-registrations, each committed before any run of its study:
 
 * `prereg/2026-12-20_benchmark.md` (commit `4195a41`), first benchmark: methods, seeds,
   budget, metrics, hypotheses H1–H6 and tests. A sixth method (COMO-CatCMAwM) was added
@@ -199,6 +222,10 @@ Four pre-registrations, each committed before any run of its study:
 * `prereg/2026-12-22_error_levels.md` (commit `0495a9f`), size of the errors: levels,
   compensators, settings, hypotheses H1–H3, decision rule and tests. It was written knowing the
   results of the robustness study, and it discloses the exploration and the pilot behind it.
+* `prereg/2026-12-27_transfer.md` (commit `2f1fe06`), reuse of an earlier optimisation:
+  strategies, grid of settings of the pilot, hypotheses H1–H4, decision rule and tests, committed
+  before the code and the pilot. The settings that the pilot chose, two descriptive controls and the
+  analysis scripts were committed before the main runs (commit `2d1e8c1`).
 
 Statistics of the two benchmarks: two-sided Mann–Whitney U tests on hypervolume, Holm correction over the
 15 pairs at each budget, and the Vargha–Delaney A12 effect size (probability that a
@@ -477,11 +504,107 @@ give the same designs bit by bit. Leaving out one replicate never changes the ou
 does change R against S at ×1 (no longer significant in 10 of the 25 cases) and H3 (significant in 3 of
 the 25).
 
+## Reuse study
+
+**Question.** With only 1 000 simulations of a new specification, is it enough to copy the designs of
+an earlier optimisation, or does it also pay that a model learns from data, from the new problem
+alone or from the earlier one too? Pan, Vermetten, López-Ibáñez, Bäck and Wang (2025) adapt a
+surrogate model from one problem to another and leave as future work whether this makes an
+optimiser faster. H4 asks a small version of that question on one lens.
+
+**Source and new problems.** The source is the second benchmark: its 25 stored runs of
+COMO-CatCMAwM, 100 000 evaluations each. Replicate r uses run r. Only the aperture (F/4) or the
+field (±25°) changes; the constraints are the same.
+
+| | First population | Kriging filter | The model learns from the source |
+|---|---|---|---|
+| A | random | no | no |
+| B | copied from the source front | no | no |
+| C | random | yes | no |
+| D | copied | yes | no |
+| E | copied | yes | yes |
+
+The five use NSGA-II with the operators of the benchmarks. With the filter, the operators propose
+1 000 candidates per iteration, the model predicts their objectives and constraints, and only 10 are
+simulated: 8 chosen by the model and 2 at random. The model is a Kriging model with a Matérn 5/2 kernel
+(own code, `src/eclens/kriging.py`); every glass enters as its (nd, Vd). In E, a model of the source is
+scaled and shifted to the new data and a second one corrects the residuals, a simplified version of the
+idea of Kennedy and O'Hagan (2000). A pilot with other seeds compared twelve settings of each strategy
+(`prereg/transfer_pilot.md`).
+
+**Results.** A hypothesis is supported if a Wilcoxon signed-rank test and a sign-flip permutation test
+of the mean are both significant, with Holm correction over the eight comparisons, and the median gain
+in HV is 0.01 or more.
+
+| | New problem | Median difference [95 % interval] | higher / equal / lower | p Wilcoxon | p permutation | Outcome |
+|---|---|---|---|---|---|---|
+| H1: B > A | F/4 | +0.0000 [+0.0000, +0.0580] | 12 / 6 / 7 | 0.19 | 0.046 | not detected |
+| H1: B > A | ±25° | +0.0418 [+0.0191, +0.0782] | 20 / 1 / 4 | 0.0036 | 0.0014 | supported |
+| H2: C > A | F/4 | +0.0016 [+0.0000, +0.0178] | 14 / 6 / 5 | 0.2 | 0.44 | not detected |
+| H2: C > A | ±25° | +0.0106 [+0.0027, +0.0366] | 19 / 3 / 3 | 0.015 | 0.039 | supported, fragile |
+| **H3: D > B** | F/4 | +0.0372 [+0.0000, +0.0872] | 17 / 4 / 4 | 0.0076 | 0.0032 | **supported** |
+| **H3: D > B** | ±25° | +0.0610 [+0.0409, +0.0855] | 24 / 0 / 1 | 0.00011 | 4·10⁻⁵ | **supported** |
+| H4: E > D | F/4 | +0.0020 [−0.0139, +0.0433] | 13 / 1 / 11 | 0.75 | 0.59 | not detected |
+| H4: E > D | ±25° | +0.0059 [−0.0263, +0.0119] | 16 / 0 / 9 | 0.99 | 0.72 | not detected |
+
+H3 was the main question, and I had no prediction for it. I expected H1 to hold in both problems and
+H4 to fail. H2 at ±25° is fragile: leaving out one replicate changes its outcome in 12 of the 25
+cases. The other seven outcomes never change.
+
+HV and best RMS spot with track ≤ 60 mm after 1 000 simulations, medians:
+
+| | HV, F/4 | HV, ±25° | RMS, F/4 | RMS, ±25° |
+|---|---|---|---|---|
+| A, from scratch | 0.0013 | 0.0337 | 115.04 µm | 91.75 µm |
+| B, copy | 0.0228 | 0.0753 | 86.34 µm | 61.04 µm |
+| C, from scratch + Kriging | 0.0167 | 0.0494 | 89.42 µm | 71.94 µm |
+| D, copy + Kriging | 0.0915 | 0.1287 | 55.53 µm | 43.84 µm |
+| E, copy + Kriging that learns from the source | 0.0991 | 0.1478 | 50.41 µm | 38.63 µm |
+| Reference: COMO-CatCMAwM from scratch, 100 000 evaluations | 0.2727 | 0.2708 | 14.84 µm | 15.11 µm |
+
+The medians of E are higher than those of D, but replicate by replicate the difference is close to zero:
+the replicates differ much more from each other than E from D.
+
+![Hypervolume against simulations](figures/transfer/fig2_hv_by_sims.png)
+
+**What else the runs show (descriptive):**
+
+* **The gain of D comes from the model, not from its settings.** The pilot gave D a population of 100 and
+  B one of 20. B with the settings of D (B0) is still behind D: +0.0438 and +0.0519 in favour of D.
+* **1 000 simulations do not replace a full optimisation.** The reference needs a median of 10 930 (F/4) and
+  17 051 (±25°) evaluations to reach the HV of D, but ends much higher.
+* **The source is not free.** Charging its 100 000 evaluations, D pays off from 11 (F/4) and 7 (±25°) new
+  problems of this kind on. The reference is a slow starter, so its comparison may favour the reuse.
+* **When Kriging pays off.** D reaches the final HV of B with a median of 199 and 211 simulations; in 8 and
+  1 of the 25 replicates it never does. Counting its computing time, that saves time if a simulation costs more
+  than about 0.002 and 0.003 s. A run of D takes a median of 23.3 s, against 0.7 s for B.
+* **How well the model predicts.** Among the candidates simulated at random, the rank correlation between
+  predicted and simulated RMS is 0.68 and 0.70 in D. Of the designs that the model chose, 80 % and 76 %
+  are feasible, against 27 % and 31 % of those taken at random.
+* **Why the copies fail.** At F/4 most cross the stop plane (85 %) or have an edge that is too thin (40 %). At
+  ±25° most have too much distortion (90 %).
+
+![Median fronts](figures/transfer/fig3_fronts.png)
+
+**Checks decided after seeing the results** (`results/transfer/posthoc.md`, not pre-registered). The HV
+ignores designs with an RMS above 100 µm. At F/4, 12 runs of A and 10 of B end with an HV of zero for that
+reason or, in one case, without a feasible design, so there the HV can hardly tell them apart. The best RMS
+with track ≤ 60 mm has no such floor, and with it copying does help at F/4: −51.4 % in the median
+[−56.6 %, −15.4 %], lower in 18 of 25 replicates. This does not change the outcome of H1. With the same measure, D
+is lower than B in both problems (−25.5 % and −32.7 %) and E is close to D (−4.5 % and −1.0 %).
+
+**Verification** (`scripts/verify_transfer.py`, written before the results). The 16 917 designs on the final
+fronts were evaluated again: all feasible, with the same objectives. The hypervolume of the 350 runs and the
+50 references was recomputed with pymoo (largest difference 9.4·10⁻¹⁶). The best designs of B, D and E,
+rebuilt in optiland, have the same RMS spot, track and clearance to the decimals printed. The ten runs of one
+replicate, repeated, are the same bit by bit. At least one reference run printed a numerical warning inside the
+`cmaes` package; all 50 used their 100 000 evaluations.
+
 ## Reproducing the results
 
 ```
 uv venv --python 3.12 && uv pip install -e ".[test]"
-python -m pytest                                          # 59 tests
+python -m pytest                                          # 76 tests
 python scripts/validate_optiland.py                       # comparison with optiland
 
 # first benchmark (no stop clearance)
@@ -513,6 +636,14 @@ python scripts/analyse_levels.py                          # results/levels/summa
 python scripts/posthoc_levels.py                          # results/levels/posthoc.md
 python scripts/verify_levels.py                           # results/levels/verification.txt
 python scripts/make_levels_figures.py                     # figures/levels/
+
+# reuse study; needs the archives of the second benchmark
+PYTHONPATH=scripts python scripts/pilot_transfer.py       # prereg/transfer_settings.json
+python scripts/run_transfer.py                            # resumes where it stopped
+python scripts/analyse_transfer.py                        # results/transfer/summary.md
+python scripts/posthoc_transfer.py                        # results/transfer/posthoc.md
+python scripts/verify_transfer.py                         # results/transfer/verification.txt
+python scripts/make_transfer_figures.py                   # figures/transfer/
 ```
 
 With 8 processes on a desktop CPU, the first benchmark took 65.3 minutes and the second
@@ -520,6 +651,8 @@ With 8 processes on a desktop CPU, the first benchmark took 65.3 minutes and the
 The robustness study took 87.1 minutes (`results/robust/robust_environment.json`); its Monte
 Carlo kernel is compiled with numba, and a test checks it against the vectorised tracer.
 The study of the size of the errors took 68.5 minutes (`results/levels/levels_environment.json`).
+The main runs of the reuse study took 13.6 minutes (`results/transfer/transfer_environment.json`).
+The full archives of the runs (`results_raw/`) are not in the repository: the scripts write them.
 `run_benchmark.py` does not overwrite existing results: move them away to repeat a run.
 `tests/test_algorithms.py` checks that the same seed gives the same archive.
 `scripts/run_benchmark.py --quick` is a smoke test.
@@ -539,14 +672,17 @@ src/eclens/fast.py        compiled kernel of the Monte Carlo
 src/eclens/strategies.py  strategies N, S, L and R of the robustness study
 src/eclens/robust_runs.py seeds, samples and nominal runs of the robustness study
 src/eclens/levels.py      S, L and R for several sizes of the errors
+src/eclens/kriging.py     Kriging for many outputs and its two-step transfer
+src/eclens/transfer.py    strategies A to E of the reuse study
 data/glass/schott/        24 glass files from refractiveindex.info (CC0), unmodified
-prereg/                   the four pre-registrations
+prereg/                   the five pre-registrations and the settings chosen by the pilots
 scripts/                  experiments, tables, figures, checks
 results/                  first benchmark (compressed JSON) and generated summaries
 results/clear_stop/       second benchmark, summary and verification
 results/robust/           robustness study: runs, summary, checks, sensitivity
 results/levels/           size of the errors: runs, summary, checks
-figures/                  PNG and PDF figures; clear_stop/, robust/ and levels/ for the other studies
+results/transfer/         reuse study: runs, summary, checks
+figures/                  PNG and PDF figures; clear_stop/, robust/, levels/ and transfer/ for the other studies
 tests/                    tests
 ```
 
@@ -576,6 +712,11 @@ tests/                    tests
   20 % of 500 000 units on the risk; the pilot settings with a larger share did worse, but they do not
   cover every robust optimiser. The levels share their nominal runs, so they are not three independent
   studies. The fields lie on one line, so a turn of the image plane about the other axis is not tested.
+* **Reuse study.** One type of lens and two changes of specification, both moderate: it does not say when
+  copying would do harm. Only one way of transferring a model was tried, and only the predicted mean is used,
+  not its uncertainty. With 25 replicates only large differences are detected, so not detecting H4 does not show
+  that such a transfer is useless. The pilot was noisy (5 replicates per target). Several constraints could be
+  computed without tracing rays; here the simulator is a black box for all of them.
 * The hypervolume uses a normalisation fixed after the pilot runs of the first benchmark
   (disclosed in its pre-registration).
 
@@ -610,6 +751,19 @@ tests/                    tests
   read): a Kriging model inside CMA-ES to estimate robustness with fewer evaluations. Not tried here.
 * Mak, Morton and Wood, Operations Research Letters 24 (1999): why the value seen while
   optimising on a sample is optimistic, and has to be measured again on other samples.
+* Pan, Vermetten, López-Ibáñez, Bäck and Wang, *Transfer Learning of Surrogate Models: Integrating Domain
+  Warping and Affine Transformations*, GECCO Companion 2025, doi:10.1145/3712255.3734291: the work whose open
+  question H4 takes up in a small case. Their method is not the one used here.
+* De Winter, van Stein and Bäck, *SAMO-COBRA*, EMO 2021, doi:10.1007/978-3-030-72062-9_22 (abstract read):
+  surrogate models for several objectives and constraints with few evaluations. Not compared here.
+* Kennedy and O'Hagan, Biometrika 87:1–13 (2000), doi:10.1093/biomet/87.1.1: the structure "scaled model plus
+  correction" that E simplifies.
+* Friedrich and Wagner, Applied Soft Computing 33:223–230 (2015), doi:10.1016/j.asoc.2015.04.043: seeding the first
+  population of multi-objective evolutionary algorithms.
+* Nomura, Watanabe, Akimoto, Ozaki and Onishi, AAAI 2021, doi:10.1609/aaai.v35i10.17109 (abstract read): warm start of
+  CMA-ES from similar tasks.
+* Sheng, Zhao, Zhou, Lin, Du and Lou, Applied Sciences 12:6810 (2022), doi:10.3390/app12136810: Kriging and NSGA-III
+  on a triplet, each variable within ±1 %.
 * Hamano, Nomura, Saito, Uchida and Shirakawa, *CatCMA with Margin for Single- and
   Multi-Objective Mixed-Variable Black-Box Optimization*, arXiv:2504.07884.
 

@@ -1,0 +1,57 @@
+{
+  "python": "3.12.13",
+  "platform": "Windows-11-10.0.26300-SP0",
+  "processor": "AMD64 Family 23 Model 113 Stepping 0, AuthenticAMD",
+  "numpy": "2.5.5",
+  "scipy": "1.18.1",
+  "numba": "0.68.1",
+  "pymoo": "0.6.2",
+  "cmaes": "0.13.1",
+  "workers": 8,
+  "stage_seconds": {
+    "sources": 25.132916299997305,
+    "strategies": 473.45835509999597,
+    "reference": 317.068826900002
+  },
+  "base_seed": 20261227,
+  "replicates": 25,
+  "budget": 1000,
+  "reference_budget": 100000,
+  "settings": {
+    "A": {
+      "pop": 30,
+      "offspring": 30
+    },
+    "B": {
+      "pop": 20,
+      "share": 1.0,
+      "offspring": 10
+    },
+    "C": {
+      "pop": 100,
+      "depth": 10,
+      "batch": 10
+    },
+    "D": {
+      "pop": 100,
+      "depth": 1,
+      "share": 1.0,
+      "batch": 10
+    },
+    "E": {
+      "pop": 100,
+      "depth": 1,
+      "share": 1.0,
+      "batch": 10
+    },
+    "A0": {
+      "pop": 100,
+      "offspring": 10
+    },
+    "B0": {
+      "pop": 100,
+      "offspring": 10,
+      "share": 1.0
+    }
+  }
+}

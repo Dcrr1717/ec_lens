@@ -1,0 +1,21 @@
+Verification of the reuse study (scripts/verify_transfer.py)
+
+1. 16917 designs on the final fronts evaluated again: 0 infeasible; objectives within 0.0e+00 (relative)
+2. hypervolume recomputed with pymoo: largest difference 1.1e-16 in 350 runs and 9.4e-16 in 50 references; runs with exactly 1000 simulations and no missing value: 350 of 350
+3. F/4, 20 deg, best of B (replicate 19, N-PSK53A / N-SF5 / N-LAK34): RMS spot 31.593697 um here, 31.593697 um in optiland; track 52.965271 and 52.965271 mm; focal length 50.000000 mm; clearance to the stop 0.0948 and 0.0948 mm
+3. F/4, 20 deg, best of D (replicate 21, N-LAK34 / N-SF10 / N-LASF44): RMS spot 11.698353 um here, 11.698353 um in optiland; track 56.253213 and 56.253213 mm; focal length 50.000000 mm; clearance to the stop 0.3500 and 0.3500 mm
+3. F/4, 20 deg, best of E (replicate 21, N-LAK9 / N-SF10 / N-LASF44): RMS spot 12.315190 um here, 12.315190 um in optiland; track 56.920726 and 56.920726 mm; focal length 50.000000 mm; clearance to the stop 1.3799 and 1.3799 mm
+3. F/5, 25 deg, best of B (replicate 12, N-LAK34 / F2 / N-LAK9): RMS spot 36.246643 um here, 36.246643 um in optiland; track 47.685427 and 47.685427 mm; focal length 50.000000 mm; clearance to the stop 0.1148 and 0.1148 mm
+3. F/5, 25 deg, best of D (replicate 21, N-LAK9 / N-SF5 / N-LAF2): RMS spot 19.359304 um here, 19.359304 um in optiland; track 55.426799 and 55.426799 mm; focal length 50.000000 mm; clearance to the stop 0.4863 and 0.4863 mm
+3. F/5, 25 deg, best of E (replicate 11, N-PSK53A / N-SF2 / N-LASF44): RMS spot 21.350763 um here, 21.350763 um in optiland; track 52.200812 and 52.200812 mm; focal length 50.000000 mm; clearance to the stop 0.1931 and 0.1931 mm
+4. 11000 copies in the runs of B, D and E: 0 are not on the front of their source run, 0 are not feasible for the source
+5. replicate 24 run again: 10 of 10 runs are the same, bit by bit
+6. H1 F4: no difference detected; without one replicate the outcome changes in 0 of 25 cases
+6. H1 25deg: supported; without one replicate the outcome changes in 0 of 25 cases
+6. H2 F4: no difference detected; without one replicate the outcome changes in 0 of 25 cases
+6. H2 25deg: supported; without one replicate the outcome changes in 12 of 25 cases
+6. H3 F4: supported; without one replicate the outcome changes in 0 of 25 cases
+6. H3 25deg: supported; without one replicate the outcome changes in 0 of 25 cases
+6. H4 F4: no difference detected; without one replicate the outcome changes in 0 of 25 cases
+6. H4 25deg: no difference detected; without one replicate the outcome changes in 0 of 25 cases
+7. settings committed (2d1e8c1) at 2026-12-27 19:59:40, first main run finished at 2026-12-27 20:01:00: before

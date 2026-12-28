@@ -21,8 +21,8 @@ COLOR = {"A": "#8a8a8a", "B": "#257de0", "C": "#8a8a8a", "D": "#f47230", "E": "#
 STYLE = {"A": "-", "B": "-", "C": "--", "D": "-", "E": "-"}
 LABEL = {"A": "A: from scratch", "B": "B: copy", "C": "C: from scratch + Kriging", "D": "D: copy + Kriging",
          "E": "E: copy + Kriging that also learns from the source"}
-SHORT = {"H1": "Copying\n(B − A)", "H2": "Kriging from\nscratch (C − A)", "H3": "Kriging after\ncopying (D − B)",
-         "H4": "Learning from\nthe source (E − D)"}
+SHORT = {"H1": "Copying\n\nB − A", "H2": "Kriging\nfrom scratch\nC − A", "H3": "Kriging\nafter copying\nD − B",
+         "H4": "Learning from\nthe source\nE − D"}
 PANEL = {"F4": "New problem: F/4, ±20°", "25deg": "New problem: F/5, ±25°"}
 
 
@@ -62,7 +62,7 @@ def fig_by_sims(D, reps, out):
         ax.set_title(PANEL[t], loc="left", fontsize=10, color=INK)
         ax.set_xlabel("Simulations of the new problem")
         ax.set_xlim(0, 1050)
-        ax.set_ylim(bottom=0)
+    axs[0].set_ylim(bottom=0)
     axs[0].set_ylabel(f"Hypervolume, median of {len(reps)} replicates")
     fig.legend(*axs[0].get_legend_handles_labels(), loc="lower center", ncol=3, fontsize=8.5)
     fig.tight_layout(rect=(0, 0.13, 1, 1))
@@ -95,6 +95,9 @@ def fig_fronts(D, reps, raw, out):
         ok = np.isfinite(m)
         ax.step(grid[ok], m[ok], where="post", ls=":", color=INK, lw=2, label="Reference: from scratch, 100 000 evaluations")
         ax.set_yscale("log")
+        ax.set_yticks([10, 20, 50, 100, 200, 500, 1000], ["10", "20", "50", "100", "200", "500", "1000"])
+        ax.minorticks_off()
+        ax.set_ylim(10, 1500)
         ax.set_xlim(30, 90)
         ax.set_title(PANEL[t], loc="left", fontsize=10, color=INK)
         ax.set_xlabel("Total track (mm)")
