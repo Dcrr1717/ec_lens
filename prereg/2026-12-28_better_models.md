@@ -96,4 +96,7 @@ the sign of the distortion. These numbers are not results and will not be cited 
 - G changes the criterion and, if the pilot says so, the depth of the search: its comparison is that of the whole method.
 
 ## Changes after registration
-None yet.
+- 2026-12-28, after the pilot and before the main runs: G uses 1 generation on the model (`better_pilot.md`,
+  `better_settings.json`). Four runs of K and of D per target with pilot seeds were timed to estimate the duration; only their
+  seconds were read and they were deleted. The analysis, verification and figure scripts are committed before
+  the main runs. Hypotheses, tests and decision rule are unchanged.

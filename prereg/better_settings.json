@@ -1,0 +1,26 @@
+{
+  "D": {
+    "pop": 100,
+    "depth": 1,
+    "share": 1.0,
+    "batch": 10
+  },
+  "F": {
+    "pop": 100,
+    "depth": 1,
+    "share": 1.0,
+    "batch": 10
+  },
+  "G": {
+    "pop": 100,
+    "depth": 1,
+    "share": 1.0,
+    "batch": 10
+  },
+  "K": {
+    "pop": 100,
+    "depth": 1,
+    "share": 1.0,
+    "batch": 10
+  }
+}
