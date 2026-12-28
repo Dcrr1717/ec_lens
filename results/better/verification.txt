@@ -1,0 +1,22 @@
+Verification of the second reuse study (scripts/verify_better.py)
+
+1. 45224 designs on the final fronts evaluated again: 0 infeasible; objectives within 0.0e+00 (relative)
+2. hypervolume recomputed with pymoo: largest difference 2.2e-16 in 600 runs; runs with exactly 1000 simulations and no missing value: 600 of 600
+3. F/4, 20 deg, best of D (replicate 14, N-SK4 / N-SF10 / N-LASF44): RMS spot 13.528607 um here, 13.528607 um in optiland; track 57.639504 and 57.639504 mm; focal length 50.000000 mm
+3. F/4, 20 deg, best of F (replicate 14, N-SK4 / N-SF10 / N-LASF44): RMS spot 13.500475 um here, 13.500475 um in optiland; track 57.593672 and 57.593672 mm; focal length 50.000000 mm
+3. F/4, 20 deg, best of G (replicate 14, N-SK4 / N-SF10 / N-LASF44): RMS spot 15.377549 um here, 15.377549 um in optiland; track 57.909533 and 57.909533 mm; focal length 50.000000 mm
+3. F/4, 20 deg, best of K (replicate 14, N-SK4 / N-SF10 / N-LASF44): RMS spot 14.727518 um here, 14.727518 um in optiland; track 57.931067 and 57.931067 mm; focal length 50.000000 mm
+3. F/5, 25 deg, best of D (replicate 46, N-LAK34 / N-SF2 / N-BAK4): RMS spot 20.624171 um here, 20.624171 um in optiland; track 53.672816 and 53.672816 mm; focal length 50.000000 mm
+3. F/5, 25 deg, best of F (replicate 11, N-SK4 / N-SF2 / N-LASF44): RMS spot 19.900346 um here, 19.900346 um in optiland; track 53.488583 and 53.488583 mm; focal length 50.000000 mm
+3. F/5, 25 deg, best of G (replicate 53, N-LASF44 / N-SF6 / N-LASF9): RMS spot 19.103571 um here, 19.103571 um in optiland; track 51.206724 and 51.206724 mm; focal length 50.000000 mm
+3. F/5, 25 deg, best of K (replicate 11, N-SK4 / N-SF5 / N-LASF44): RMS spot 17.288531 um here, 17.288531 um in optiland; track 56.249603 and 56.249603 mm; focal length 50.000000 mm
+4. F, G and K start from the copies of D in 450 of 450 runs; of 15000 copies, 0 are not on the front of their source run and 0 are not feasible for the source
+5. replicate 74 run again: 8 of 8 runs are the same, bit by bit
+6. H5 F4: no difference detected; without one replicate the outcome changes in 0 of 75 cases
+6. H5 25deg: no difference detected; without one replicate the outcome changes in 0 of 75 cases
+6. H6 F4: no difference detected; without one replicate the outcome changes in 8 of 75 cases
+6. H6 25deg: no difference detected; without one replicate the outcome changes in 0 of 75 cases
+6. H7 F4: no difference detected; without one replicate the outcome changes in 0 of 75 cases
+6. H7 25deg: no difference detected; without one replicate the outcome changes in 4 of 75 cases
+7. prereg/better_settings.json committed (562e85f) at 2026-12-28 12:00:50, first main run finished at 2026-12-28 12:09:53: before
+7. scripts/analyse_better.py committed (ef82600) at 2026-12-28 11:57:43, first main run finished at 2026-12-28 12:09:53: before

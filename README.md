@@ -11,11 +11,12 @@ one allowed lens edges to cross the aperture stop. A third pre-registered study 
 whether it is worth **optimising with the manufacturing errors inside the loop**, and a
 fourth one whether the answer changes when those errors are two and four times larger. A
 fifth one asks how to **reuse an earlier optimisation** when a similar lens is needed and only
-1 000 simulations are allowed.
+1 000 simulations are allowed. A sixth one
+asks whether **better models** improve on that.
 
 **Status.** Done: the tracer and its tests, the two fixed-budget benchmarks, the
 robustness study with its sensitivity analysis, the study of the size of the errors, and the
-reuse study with surrogate models. Not done: lenses with more elements, illumination, and
+two reuse studies with surrogate models. Not done: lenses with more elements, illumination, and
 other ways of transferring what was learned.
 
 Every number below is copied from files the scripts generate:
@@ -25,7 +26,8 @@ Every number below is copied from files the scripts generate:
 `sensitivity.md`, `exploration.md`, `verification.txt` and
 `validation_optiland_perturbed.txt` in `results/robust/`, and `summary.md`, `posthoc.md`,
 `verification.txt` and `validation_optiland_image_tilt.txt` in `results/levels/`. For the reuse
-study: `summary.md`, `posthoc.md` and `verification.txt` in `results/transfer/`.
+study: `summary.md`, `posthoc.md` and `verification.txt` in `results/transfer/`, and for the second reuse
+study `summary.md` and `verification.txt` in `results/better/`.
 
 ## Main results
 
@@ -118,6 +120,16 @@ A triplet was already optimised at F/5 and ±20°. Two similar ones are now need
 
 ![Differences of hypervolume](figures/transfer/fig1_differences.png)
 
+### Better models for the reuse (75 new paired replicates, 1 000 simulations)
+
+Three changes to the best confirmed strategy (copying plus Kriging), chosen after looking at where its model failed:
+
+* **None of the three gave a detectable improvement** under the rule fixed in advance: learning the distortion with
+  its sign, choosing by expected hypervolume improvement and probability of feasibility (Bayesian optimisation), and giving the RMS
+  spot, the track and the distortion Kriging models of their own.
+* **Bayesian optimisation came closest, at F/4:** +0.0125 in HV (+0.0016 to +0.0242). One of the two tests passed
+  (p = 0.034) and the other did not (p = 0.076). At ±25° the difference was +0.0006.
+
 ## The problem
 
 * **System:** three spherical singlets with the aperture stop between the second and
@@ -206,7 +218,7 @@ gradient-based optimisation, so it is not a new idea.
 
 ## Protocol and pre-registration
 
-Five pre-registrations, each committed before any run of its study:
+Six pre-registrations, each committed before any run of its study:
 
 * `prereg/2026-12-20_benchmark.md` (commit `4195a41`), first benchmark: methods, seeds,
   budget, metrics, hypotheses H1–H6 and tests. A sixth method (COMO-CatCMAwM) was added
@@ -226,6 +238,9 @@ Five pre-registrations, each committed before any run of its study:
   strategies, grid of settings of the pilot, hypotheses H1–H4, decision rule and tests, committed
   before the code and the pilot. The settings that the pilot chose, two descriptive controls and the
   analysis scripts were committed before the main runs (commit `2d1e8c1`).
+* `prereg/2026-12-28_better_models.md` (commit `82c4f53`), better models for the reuse: strategies F, G and K, hypotheses
+  H5–H7 and tests, committed before their code. It discloses the exploration of the stored runs that suggested them. The
+  setting of G and the scripts were committed before the main runs (commits `ef82600` and `562e85f`).
 
 Statistics of the two benchmarks: two-sided Mann–Whitney U tests on hypervolume, Holm correction over the
 15 pairs at each budget, and the Vargha–Delaney A12 effect size (probability that a
@@ -600,11 +615,74 @@ rebuilt in optiland, have the same RMS spot, track and clearance to the decimals
 replicate, repeated, are the same bit by bit. At least one reference run printed a numerical warning inside the
 `cmaes` package; all 50 used their 100 000 evaluations.
 
+## Second reuse study: better models
+
+**Question.** Can copying plus Kriging (D) be improved by correcting where its model fails, by using how much the model
+doubts, or by a more flexible model?
+
+**Where the ideas came from.** In the stored runs of D, 30 % (F/4) and 33 % (±25°) of the designs simulated after the copies were
+infeasible, and 85 % and 88 % of those broke the distortion limit. D learns the absolute value of the distortion, which has a kink at
+zero. These numbers are exploration, listed in the pre-registration, and the study uses 75 new source runs instead of the 25 that
+suggested the ideas.
+
+| | What changes |
+|---|---|
+| D | nothing, run again on the new replicates |
+| F | D, and the model learns the distortion with its sign |
+| G | F, and the designs are chosen by expected hypervolume improvement × probability of meeting the constraints, one by one, believing each prediction before the next choice |
+| K | F, with one Kriging model for the RMS spot, one for the track, one for the distortion and one for the other 13 constraints |
+
+F and K keep the settings chosen for D. A pilot chose between 1 and 10 generations on the model for G (`prereg/better_pilot.md`). A
+categorical kernel, an ensemble and a neural network were not tried; the pre-registration gives the reasons.
+
+**Results.** Same measure, tests and rule as before, with Holm correction over the six comparisons.
+
+| | New problem | Median difference [95 % interval] | higher / equal / lower | p Wilcoxon | p permutation | Outcome |
+|---|---|---|---|---|---|---|
+| H5: F > D | F/4 | +0.0059 [+0.0015, +0.0160] | 46 / 0 / 29 | 0.75 | 1 | not detected |
+| H5: F > D | ±25° | −0.0047 [−0.0167, +0.0072] | 35 / 0 / 40 | 0.84 | 1 | not detected |
+| H6: G > F | F/4 | +0.0125 [+0.0016, +0.0242] | 48 / 0 / 27 | 0.076 | 0.034 | not detected |
+| H6: G > F | ±25° | +0.0006 [−0.0182, +0.0056] | 38 / 0 / 37 | 1 | 1 | not detected |
+| H7: K > F | F/4 | +0.0023 [−0.0076, +0.0053] | 39 / 0 / 36 | 1 | 1 | not detected |
+| H7: K > F | ±25° | +0.0077 [+0.0014, +0.0133] | 48 / 1 / 26 | 0.076 | 0.068 | not detected |
+
+I expected a small gain at most from F and K and had no prediction for G. H6 at F/4 and H7 at ±25° are close to the rule: leaving
+out one replicate changes their outcome in 8 and 4 of the 75 cases. The others never change.
+
+![Differences of hypervolume](figures/better/fig1_differences.png)
+
+HV and best RMS spot with track ≤ 60 mm after 1 000 simulations, medians. D has other values than in the first study because
+the sources are other runs.
+
+| | HV, F/4 | HV, ±25° | RMS, F/4 | RMS, ±25° | seconds per run |
+|---|---|---|---|---|---|
+| D | 0.1257 | 0.1487 | 46.09 µm | 37.64 µm | 22.3 |
+| F | 0.1302 | 0.1470 | 43.74 µm | 37.90 µm | 22.2 |
+| G | 0.1462 | 0.1463 | 36.95 µm | 38.43 µm | 28.0 |
+| K | 0.1260 | 0.1558 | 46.73 µm | 36.38 µm | 47.1 |
+
+**What else the runs show (descriptive, without tests):**
+
+* **G against D.** At F/4 the median difference is +0.0248 [+0.0065, +0.0315]; at ±25° it is −0.0032 [−0.0172, +0.0073]. This comparison
+  was not one of the tests, so it is not a confirmed gain.
+* **The sign helped where it mattered less.** On designs taken at random, F predicts the distortion limit right in 79 % and 80 % of the
+  cases, against 73 % and 74 % for D. On the designs that the model chooses, which decide the result, there is hardly any
+  difference: 83 % against 82 %, and 77 % against 78 %.
+* **G explores more.** Only 57 % of the designs it chooses are feasible, against 82 % and 76 % for F.
+
+![Hypervolume against simulations](figures/better/fig2_hv_by_sims.png)
+
+**Verification** (`scripts/verify_better.py`, committed before the main runs). The 45 224 designs on the final fronts were evaluated again: all feasible,
+with the same objectives. The hypervolume of the 600 runs was recomputed with pymoo (largest difference 2.2·10⁻¹⁶). The best design of each
+strategy, rebuilt in optiland, has the same RMS spot and track to the decimals printed. The eight runs of one replicate, repeated, are the
+same bit by bit. The expected improvement, the variance and the probability of the constraints are tested against Monte Carlo or
+direct formulas (`tests/test_better.py`).
+
 ## Reproducing the results
 
 ```
 uv venv --python 3.12 && uv pip install -e ".[test]"
-python -m pytest                                          # 76 tests
+python -m pytest                                          # 90 tests
 python scripts/validate_optiland.py                       # comparison with optiland
 
 # first benchmark (no stop clearance)
@@ -644,6 +722,13 @@ python scripts/analyse_transfer.py                        # results/transfer/sum
 python scripts/posthoc_transfer.py                        # results/transfer/posthoc.md
 python scripts/verify_transfer.py                         # results/transfer/verification.txt
 python scripts/make_transfer_figures.py                   # figures/transfer/
+
+# second reuse study; needs the pilot sources of the first one
+python scripts/run_better.py --pilot                      # prereg/better_settings.json
+python scripts/run_better.py                              # resumes where it stopped
+python scripts/analyse_better.py                          # results/better/summary.md
+python scripts/verify_better.py                           # results/better/verification.txt
+python scripts/make_better_figures.py                     # figures/better/
 ```
 
 With 8 processes on a desktop CPU, the first benchmark took 65.3 minutes and the second
@@ -652,6 +737,7 @@ The robustness study took 87.1 minutes (`results/robust/robust_environment.json`
 Carlo kernel is compiled with numba, and a test checks it against the vectorised tracer.
 The study of the size of the errors took 68.5 minutes (`results/levels/levels_environment.json`).
 The main runs of the reuse study took 13.6 minutes (`results/transfer/transfer_environment.json`).
+Those of the second reuse study took 46 minutes (`results/better/better_environment.json`).
 The full archives of the runs (`results_raw/`) are not in the repository: the scripts write them.
 `run_benchmark.py` does not overwrite existing results: move them away to repeat a run.
 `tests/test_algorithms.py` checks that the same seed gives the same archive.
@@ -674,15 +760,17 @@ src/eclens/robust_runs.py seeds, samples and nominal runs of the robustness stud
 src/eclens/levels.py      S, L and R for several sizes of the errors
 src/eclens/kriging.py     Kriging for many outputs and its two-step transfer
 src/eclens/transfer.py    strategies A to E of the reuse study
+src/eclens/better.py      strategies F, G and K of the second reuse study
 data/glass/schott/        24 glass files from refractiveindex.info (CC0), unmodified
-prereg/                   the five pre-registrations and the settings chosen by the pilots
+prereg/                   the six pre-registrations and the settings chosen by the pilots
 scripts/                  experiments, tables, figures, checks
 results/                  first benchmark (compressed JSON) and generated summaries
 results/clear_stop/       second benchmark, summary and verification
 results/robust/           robustness study: runs, summary, checks, sensitivity
 results/levels/           size of the errors: runs, summary, checks
 results/transfer/         reuse study: runs, summary, checks
-figures/                  PNG and PDF figures; clear_stop/, robust/, levels/ and transfer/ for the other studies
+results/better/           second reuse study: runs, summary, checks
+figures/                  PNG and PDF figures; clear_stop/, robust/, levels/, transfer/ and better/ for the other studies
 tests/                    tests
 ```
 
@@ -713,10 +801,12 @@ tests/                    tests
   cover every robust optimiser. The levels share their nominal runs, so they are not three independent
   studies. The fields lie on one line, so a turn of the image plane about the other axis is not tested.
 * **Reuse study.** One type of lens and two changes of specification, both moderate: it does not say when
-  copying would do harm. Only one way of transferring a model was tried, and only the predicted mean is used,
-  not its uncertainty. With 25 replicates only large differences are detected, so not detecting H4 does not show
+  copying would do harm. Only one way of transferring a model was tried, and only with the predicted mean. With 25 replicates only large differences are detected, so not detecting H4 does not show
   that such a transfer is useless. The pilot was noisy (5 replicates per target). Several constraints could be
   computed without tracing rays; here the simulator is a black box for all of them.
+* **Second reuse study.** Not detecting H5–H7 does not show that those ideas are useless: with 75 replicates differences below about
+  0.015 to 0.03 can go unnoticed. F and K keep the settings of D, which may favour D. The probability of feasibility treats
+  the constraints as independent, which they are not. This says nothing about Bayesian optimisation in general.
 * The hypervolume uses a normalisation fixed after the pilot runs of the first benchmark
   (disclosed in its pre-registration).
 
@@ -756,6 +846,13 @@ tests/                    tests
   question H4 takes up in a small case. Their method is not the one used here.
 * De Winter, van Stein and Bäck, *SAMO-COBRA*, EMO 2021, doi:10.1007/978-3-030-72062-9_22 (abstract read):
   surrogate models for several objectives and constraints with few evaluations. Not compared here.
+* Yang, Emmerich, Deutz and Bäck, Journal of Global Optimization 75:3–34 (2019), doi:10.1007/s10898-019-00798-7 (abstract read):
+  exact computation of the expected hypervolume improvement. G uses a sum over strips for two objectives, own code.
+* Schonlau, Welch and Jones (1998), doi:10.1214/lnms/1215456182, and Ginsbourger, Le Riche and Carraro (2010),
+  doi:10.1007/978-3-642-10701-6_6 (bibliographic data only): expected improvement with constraints, and choosing several
+  designs at once with Kriging.
+* De Ath, Everson, Rahat and Fieldsend, ACM TELO 1(1) (2021), doi:10.1145/3425501 (abstract read): with one objective and up to 10
+  dimensions, mostly trusting the predicted mean competes with criteria that use the uncertainty.
 * Kennedy and O'Hagan, Biometrika 87:1–13 (2000), doi:10.1093/biomet/87.1.1: the structure "scaled model plus
   correction" that E simplifies.
 * Friedrich and Wagner, Applied Soft Computing 33:223–230 (2015), doi:10.1016/j.asoc.2015.04.043: seeding the first
