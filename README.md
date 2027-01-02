@@ -1,6 +1,6 @@
 # ec_lens — multi-objective evolutionary design of a Cooke triplet with glass choice
 
-A learning project in progress (December 2026 – January 2027). I wrote a sequential
+A learning project carried out in December 2026. I wrote a sequential
 ray tracer for spherical lens systems, checked it ray by ray against an open-source
 optics library, and used it to compare multi-objective evolutionary algorithms on a
 small lens-design problem in which the **glass of each lens is a categorical
@@ -880,7 +880,7 @@ at their limits follows Kaufman, Malone, Frayer, Griffin and Light, Proc. SPIE 1
 
 ## Authorship and use of AI
 
-Written by César Daniel Reinoso Reinoso between December 2026 and January 2027, as a
+Written by César Daniel Reinoso Reinoso in December 2026, as a
 learning project in evolutionary computation and optical design. The code was developed
 with the help of an AI coding assistant (Claude Code). All experiments were run
 locally; every number in this README is copied from the output of the scripts above.
